@@ -1,6 +1,9 @@
+import * as syncFs from 'node:fs';
 import * as fs from 'node:fs/promises';
+import * as module from 'node:module';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import * as url from 'node:url';
 import { onTestFinished } from 'vitest';
 
 import { writePackageJson } from './pnpm.mjs';
@@ -70,10 +73,10 @@ export function privatePkg(name, pkgPath) {
   return { name, version: '1.0.0', path: pkgPath, isPrivate: true };
 }
 
-export async function getTsgo() {
+export async function getTsc() {
   const { default: getExePath } = await import(
-    new URL('../../../../node_modules/@typescript/native/lib/getExePath.js', import.meta.url).href
+    new URL('../../../../node_modules/typescript/lib/getExePath.js', import.meta.url).href
   );
 
-  return getExePath();
+  return getExePath({ fs: syncFs, module, path, url });
 }

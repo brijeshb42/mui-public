@@ -15,43 +15,21 @@ import { getOutExtension } from '../utils/build.mjs';
 const $$ = $({ stdio: 'inherit' });
 
 /**
- * Finds a CLI shim in a directory's node_modules/.bin.
- * @param {string} dir
- * @param {string} name
- * @returns {Promise<string | null>}
+ * @param {string} cwd
+ * @returns {Promise<string>} The workspace root's `tsc`, or bare `tsc` from PATH outside a
+ * workspace.
  */
-async function findBin(dir, name) {
-  const binPath = path.join(dir, 'node_modules', '.bin', name);
-  const exists = await fs.stat(binPath).then(
+export async function findTsc(cwd) {
+  const workspaceDir = await findWorkspaceDir(cwd);
+  if (!workspaceDir) {
+    return 'tsc';
+  }
+  const tsc = path.join(workspaceDir, 'node_modules', '.bin', 'tsc');
+  const exists = await fs.stat(tsc).then(
     (stat) => stat.isFile(),
     () => false,
   );
-  return exists ? binPath : null;
-}
-
-/**
- * Resolves the native/JS TypeScript CLI pair from the workspace root's
- * `node_modules/.bin`: tsgo/tsc when the legacy `tsgo` shim exists, tsc/tsc6
- * otherwise, with bare `tsc` from PATH as the JS fallback.
- *
- * @param {string} cwd
- * @returns {Promise<{ native: string | null, js: string }>}
- */
-export async function findTscPair(cwd) {
-  const workspaceDir = await findWorkspaceDir(cwd);
-  if (!workspaceDir) {
-    return { native: null, js: 'tsc' };
-  }
-
-  const [tsgo, tsc, tsc6] = await Promise.all([
-    findBin(workspaceDir, 'tsgo'),
-    findBin(workspaceDir, 'tsc'),
-    findBin(workspaceDir, 'tsc6'),
-  ]);
-  if (tsgo) {
-    return { native: tsgo, js: 'tsc' };
-  }
-  return { native: tsc, js: tsc6 ?? 'tsc' };
+  return exists ? tsc : 'tsc';
 }
 
 /**
@@ -79,28 +57,13 @@ export async function getTsconfig(cwd) {
  * Emits TypeScript declaration files.
  * @param {string} tsconfig - The path to the tsconfig.json file.
  * @param {string} outDir - The output directory for the declaration files.
- * @param {Object} options
- * @param {boolean} [options.useTsgo] - Whether to use the native TypeScript compiler.
  */
-export async function emitDeclarations(tsconfig, outDir, options) {
-  const { useTsgo = false } = options ?? {};
+export async function emitDeclarations(tsconfig, outDir) {
   const tsconfigDir = path.dirname(tsconfig);
   const rootDir = path.resolve(tsconfigDir, './src');
 
-  const pair = await findTscPair(tsconfigDir);
-  const tsgoPath = useTsgo ? pair.native : null;
-  if (useTsgo && !tsgoPath) {
-    throw new Error(
-      '--tsgo flag was passed but no native TypeScript cli was found. Either remove the flag to use the JS compiler or install TypeScript 7 at the workspace root, as "typescript@^7" or under an alias such as "@typescript/native".',
-    );
-  }
-
-  const tscPath = tsgoPath ?? pair.js;
-  console.log(
-    tsgoPath
-      ? `Using ts-native for declaration emit: ${tscPath}`
-      : `Using ${tscPath} for declaration emit`,
-  );
+  const tscPath = await findTsc(tsconfigDir);
+  console.log(`Using ${tscPath} for declaration emit`);
 
   await $$`${tscPath}
     -p ${tsconfig}
@@ -237,7 +200,6 @@ export async function moveAndTransformDeclarations({ inputDir, buildDir, bundles
  * @param {string} param0.buildDir - The build directory.
  * @param {string} param0.cwd - The current working directory.
  * @param {boolean} param0.skipTsc - Whether to skip running TypeScript compiler (tsc) for building types.
- * @param {boolean} [param0.useTsgo=false] - Whether to build types using the native TypeScript compiler.
  * @param {'module' | 'commonjs'} [param0.packageType] - The package.json type field.
  */
 export async function createTypes({
@@ -246,7 +208,6 @@ export async function createTypes({
   buildDir,
   cwd,
   skipTsc,
-  useTsgo = false,
   packageType,
   verbose,
 }) {
@@ -257,7 +218,7 @@ export async function createTypes({
     if (!skipTsc) {
       const tsconfigPath = await getTsconfig(cwd);
       console.log(`Building types for ${tsconfigPath} in ${tmpDir}`);
-      await emitDeclarations(tsconfigPath, tmpDir, { useTsgo });
+      await emitDeclarations(tsconfigPath, tmpDir);
     }
     await moveAndTransformDeclarations({
       inputDir: tmpDir,

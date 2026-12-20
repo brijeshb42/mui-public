@@ -101,37 +101,23 @@ function getTarget(cwd, bundle) {
 
 /**
  * @param {string} cwd
- * @returns {Promise<string>} The native binary of the workspace's TypeScript 7, which
- * rolldown-plugin-dts runs as `tsgo`.
+ * @returns {Promise<string>} The URL of the workspace's TypeScript, whose API
+ * rolldown-plugin-dts emits declarations with.
  */
-async function getTsc(cwd) {
+async function getTypescriptUrl(cwd) {
   const workspaceDir = await findWorkspaceDir(cwd);
   if (!workspaceDir) {
     throw new Error('Workspace directory not found');
   }
-  const manifest = path.join(workspaceDir, 'package.json');
-  const { dependencies, devDependencies } = JSON.parse(await fs.readFile(manifest, 'utf8'));
-  const require = createRequire(manifest);
-  const candidates = await Promise.all(
-    Object.entries({ ...dependencies, ...devDependencies })
-      .filter(([name, spec]) => name === TYPESCRIPT || spec.startsWith(`npm:${TYPESCRIPT}@`))
-      .map(async ([name]) => {
-        const file = require.resolve(`${name}/package.json`);
-        const { version } = JSON.parse(await fs.readFile(file, 'utf8'));
-        return { dir: path.dirname(file), version };
-      }),
-  );
-  const native = candidates.find(({ version }) => semver.major(version) >= 7);
-  if (!native) {
+  const require = createRequire(path.join(workspaceDir, 'package.json'));
+  const manifest = require.resolve(`${TYPESCRIPT}/package.json`);
+  const { version } = JSON.parse(await fs.readFile(manifest, 'utf8'));
+  if (semver.lt(version, '7.1.0')) {
     throw new Error(
-      'Install TypeScript 7 at the workspace root, as "typescript@^7" or under an alias such as "@typescript/native", to build types.',
+      `Building types needs TypeScript 7.1 or later at the workspace root, but found ${version}.`,
     );
   }
-  // `node_modules/.bin/tsc` is a shell script on Windows, which rolldown-plugin-dts can't spawn.
-  const { default: getExePath } = await import(
-    pathToFileURL(path.join(native.dir, 'lib/getExePath.js')).href
-  );
-  return getExePath();
+  return pathToFileURL(require.resolve(TYPESCRIPT)).href;
 }
 
 /**
@@ -314,7 +300,7 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
       .option('buildTypes', {
         type: 'boolean',
         default: true,
-        description: 'Whether to write declarations with the workspace TypeScript 7 `tsc`.',
+        description: 'Whether to write declarations with the workspace TypeScript.',
       })
       .option('enableReactCompiler', {
         type: 'boolean',
@@ -348,12 +334,12 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
     const packageType = packageJson.type === 'module' ? 'module' : 'commonjs';
     const bundles = [...new Set(args.bundle)];
 
-    const [entry, copy, babelRuntime, tsconfig, tsc, { build }] = await Promise.all([
+    const [entry, copy, babelRuntime, tsconfig, typescriptUrl, { build }] = await Promise.all([
       getEntry(packageJson, cwd),
       getCopy(cwd, outDir, args.copy),
       getBabelRuntime(packageJson),
       args.buildTypes ? getTsconfig(cwd) : undefined,
-      args.buildTypes ? getTsc(cwd) : undefined,
+      args.buildTypes ? getTypescriptUrl(cwd) : undefined,
       import('tsdown'),
     ]);
 
@@ -439,9 +425,9 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
       tsconfig,
       // Keeps CJS declarations on `export default`, matching the named-exports JS interop.
       cjsDefault: false,
-      // TODO: tsdown >=0.23.5 (rolldown-plugin-dts >=0.29) runs TS7 through its API, which needs
-      // TypeScript 7.1. Once it's stable, bump and replace `tsgo.path` with `tsgo.moduleUrl`.
-      dts: args.buildTypes ? { generator: 'tsgo', tsgo: { path: tsc }, sourcemap: false } : false,
+      dts: args.buildTypes
+        ? { generator: 'tsgo', tsgo: { moduleUrl: typescriptUrl }, sourcemap: false }
+        : false,
       exports: false,
       report: false,
       copy,

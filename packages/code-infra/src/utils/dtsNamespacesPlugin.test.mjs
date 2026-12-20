@@ -6,7 +6,7 @@ import { build } from 'tsdown';
 import { describe, expect, it } from 'vitest';
 
 import { dtsNamespacesPlugin } from './dtsNamespacesPlugin.mjs';
-import { getTsgo, makeTempFiles } from './testUtils.mjs';
+import { getTsc, makeTempFiles } from './testUtils.mjs';
 
 const EXTERNAL = {
   'node_modules/external/package.json': JSON.stringify({ name: 'external', types: 'index.d.ts' }),
@@ -18,7 +18,7 @@ const EXTERNAL = {
  * @param {Record<string, string>} files
  * @param {{ entry?: string; dts?: import('tsdown').UserConfig['dts'] }} [options]
  */
-async function buildDts(files, { entry = 'src/index.ts', dts = { oxc: {} } } = {}) {
+async function buildDts(files, { entry = 'src/index.ts', dts = { generator: 'oxc' } } = {}) {
   // tsgo reports real paths; macOS temp directories sit behind a symlink.
   const cwd = await fs.realpath(await makeTempFiles({ ...EXTERNAL, ...files }));
   await build({
@@ -87,7 +87,7 @@ describe('dtsNamespacesPlugin', () => {
       "export * from './useQuery/index.js';",
       "export * from './props.js';",
     ].join('\n');
-    const tsc = await getTsgo();
+    const tsc = await getTsc();
     const cwd = await buildDts(
       {
         'tsconfig.json': JSON.stringify({
@@ -127,7 +127,10 @@ describe('dtsNamespacesPlugin', () => {
           'useQuery(1);',
         ].join('\n'),
       },
-      { entry: 'src/index.js', dts: { generator: 'tsgo', tsgo: { path: tsc } } },
+      {
+        entry: 'src/index.js',
+        dts: { generator: 'tsgo', tsgo: { moduleUrl: import.meta.resolve('typescript') } },
+      },
     );
 
     expect(await typecheck(tsc, cwd, 'consumer.ts')).toBe('');

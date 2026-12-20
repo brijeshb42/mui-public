@@ -6,7 +6,7 @@ import { build } from 'tsdown';
 import { expect, it } from 'vitest';
 
 import { dtsLibReferencesPlugin } from './dtsLibReferencesPlugin.mjs';
-import { getTsgo, makeTempFiles } from './testUtils.mjs';
+import { getTsc, makeTempFiles } from './testUtils.mjs';
 
 const DIRECTIVE = '/// <reference lib="es2020.intl" preserve="true" />';
 
@@ -55,7 +55,7 @@ it.each(/** @type {const} */ (['cjs', 'es']))(
       }),
     );
 
-    const tsc = await getTsgo();
+    const tsc = await getTsc();
 
     await build({
       cwd,
@@ -66,7 +66,7 @@ it.each(/** @type {const} */ (['cjs', 'es']))(
       outDir: 'node_modules/pkg',
       format,
       tsconfig: 'tsconfig.json',
-      dts: { generator: 'tsgo', tsgo: { path: tsc } },
+      dts: { generator: 'tsgo', tsgo: { moduleUrl: import.meta.resolve('typescript') } },
       outExtensions: () => ({ js: format === 'es' ? '.mjs' : '.js' }),
       cjsDefault: false,
       deps: { neverBundle: true },

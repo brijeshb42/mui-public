@@ -10,7 +10,7 @@ import { resolveExports } from 'resolve-pkg-maps';
 import * as semver from 'semver';
 import { stringify } from 'yaml';
 import { getWorkspacePackages, readPackageJson, writePackageJson } from '../utils/pnpm.mjs';
-import { findTscPair } from '../utils/typescript.mjs';
+import { findTsc } from '../utils/typescript.mjs';
 
 /**
  * @typedef {import('./packageJson').PackageJson} PackageJson
@@ -340,8 +340,7 @@ async function validateBuiltTypes({ workspaceRoot, tempDir }) {
     lib: ['esnext', 'dom', 'dom.iterable'],
     jsx: 'react-jsx',
   };
-  const { native, js } = await findTscPair(workspaceRoot);
-  const tsc = native ?? js;
+  const tsc = await findTsc(workspaceRoot);
   const realTempDir = await fs.realpath(tempDir);
   const ownErrors = await mapAsync(
     checks,
@@ -368,12 +367,8 @@ async function validateBuiltTypes({ workspaceRoot, tempDir }) {
       }
       return getOwnErrors(fileErrors, packageNames, realTempDir);
     },
-    // Native tsc checks on several threads of its own and takes hundreds of MB per program.
-    {
-      concurrency: native
-        ? Math.max(1, Math.floor(os.availableParallelism() / 4))
-        : os.availableParallelism(),
-    },
+    // tsc checks on several threads of its own and takes hundreds of MB per program.
+    { concurrency: Math.max(1, Math.floor(os.availableParallelism() / 4)) },
   );
 
   return {

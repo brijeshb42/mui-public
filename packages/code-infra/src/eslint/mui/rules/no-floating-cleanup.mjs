@@ -1,5 +1,4 @@
 import { ESLintUtils } from '@typescript-eslint/utils';
-import ts from 'typescript';
 
 /**
  * no-floating-cleanup
@@ -55,13 +54,8 @@ export default createRule({
       if (type.isUnion()) {
         return type.types.some(isCleanupType);
       }
-      // Never fire on any/unknown/never — too noisy and not provable.
-      // eslint-disable-next-line no-bitwise -- TypeScript type flags are a bitmask
-      if (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown | ts.TypeFlags.Never)) {
-        return false;
-      }
-
-      return checker.getSignaturesOfType(type, ts.SignatureKind.Call).length > 0;
+      // `any`, `unknown` and `never` have no call signatures, so they never fire.
+      return type.getCallSignatures().length > 0;
     }
 
     /**
@@ -82,25 +76,21 @@ export default createRule({
      * @returns {boolean}
      */
     function returnsThis(estreeCall) {
-      /** @type {import('typescript').Node | undefined} */
-      let tsNode = services.esTreeNodeToTSNodeMap.get(estreeCall);
-      // Unwrap `await (...)` / parens down to the underlying call.
-      while (tsNode && (ts.isAwaitExpression(tsNode) || ts.isParenthesizedExpression(tsNode))) {
-        tsNode = tsNode.expression;
+      let call = estreeCall;
+      while (call.type === 'AwaitExpression') {
+        call = call.argument;
       }
-      if (!tsNode || !(ts.isCallExpression(tsNode) || ts.isNewExpression(tsNode))) {
+      if (call.type !== 'CallExpression' && call.type !== 'NewExpression') {
         return false;
       }
-      const declaration = checker.getResolvedSignature(tsNode)?.getDeclaration();
+      const declaration = checker
+        .getResolvedSignature(services.esTreeNodeToTSNodeMap.get(call))
+        ?.getDeclaration();
       if (!declaration) {
         return false;
       }
-      // Explicit `: this` annotation.
-      if (declaration.type?.kind === ts.SyntaxKind.ThisType) {
-        return true;
-      }
-      // Inferred `this` return: the *declared* (uninstantiated) signature's
-      // return type is the polymorphic `this` type, which prints as `this`.
+      // The *declared* (uninstantiated) signature's return type is the polymorphic `this`
+      // type, which prints as `this`, whether it is annotated or inferred.
       // (The resolved signature would have it bound to the receiver type.)
       const declaredSignature = checker.getSignatureFromDeclaration(declaration);
       return (

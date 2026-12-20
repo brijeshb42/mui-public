@@ -47,6 +47,30 @@ function f() {
       `,
     },
     {
+      name: 'calls returning any, unknown or never',
+      code: `
+declare function getAny(): any;
+declare function getUnknown(): unknown;
+declare function fail(): never;
+function f() {
+  getAny();
+  getUnknown();
+  fail();
+}
+      `,
+    },
+    {
+      name: 'awaited fluent builder method returning `this`',
+      code: `
+declare class Builder {
+  save(): this;
+}
+async function f(builder: Builder) {
+  await (builder.save());
+}
+      `,
+    },
+    {
       name: 'fluent builder methods returning `this`',
       code: `
 interface Scale {

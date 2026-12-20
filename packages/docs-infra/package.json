@@ -154,7 +154,7 @@
     "remark-stringify": "^11.0.0",
     "remark-typography": "^0.8.11",
     "sucrase": "^3.35.1",
-    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "typescript": "7.1.2",
     "uint8-to-base64": "^0.2.1",
     "unified": "^11.0.5",
     "unist-util-visit": "^5.2.0",

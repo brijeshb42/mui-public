@@ -37,7 +37,6 @@ import { readPnpmConfig } from '../utils/pnpm.mjs';
  * @property {string[]} ignore - Globs to be ignored by Babel.
  * @property {string[]} [copy] - Files/Directories to be copied. Can be a glob pattern.
  * @property {boolean} [enableReactCompiler] - Whether to use the React compiler.
- * @property {boolean} [tsgo] - Whether to build types using the native TypeScript compiler.
  * @property {boolean} [flat] - Deprecated no-op; flat builds are always used.
  * @property {boolean} expand - Whether to enumerate glob patterns in exports/imports into concrete entries.
  */
@@ -159,12 +158,6 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
         default: false,
         description: 'Whether to use the React compiler.',
       })
-      .option('tsgo', {
-        type: 'boolean',
-        default: false,
-        description:
-          'Use the native TypeScript compiler instead of the TS6 JS compiler for type generation',
-      })
       .option('flat', {
         type: 'boolean',
         deprecated:
@@ -191,7 +184,6 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
       skipBabelRuntimeCheck = false,
       skipPackageJson = false,
       enableReactCompiler = false,
-      tsgo: useTsgo = false,
     } = args;
 
     const cwd = process.cwd();
@@ -299,7 +291,6 @@ export default /** @type {import('yargs').CommandModule<{}, Args>} */ ({
         cwd,
         skipTsc,
         buildDir,
-        useTsgo,
         packageType,
         verbose: args.verbose,
       });

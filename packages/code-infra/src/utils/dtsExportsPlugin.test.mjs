@@ -6,7 +6,7 @@ import { build as buildPackage } from 'tsdown';
 import { expect, it } from 'vitest';
 
 import { dtsExportsPlugin } from './dtsExportsPlugin.mjs';
-import { getTsgo, makeTempFiles } from './testUtils.mjs';
+import { getTsc, makeTempFiles } from './testUtils.mjs';
 
 it.each(/** @type {const} */ (['cjs', 'es']))(
   'keeps module augmentation through %s re-exports',
@@ -56,7 +56,7 @@ it.each(/** @type {const} */ (['cjs', 'es']))(
       }),
     );
 
-    const tsc = await getTsgo();
+    const tsc = await getTsc();
 
     await buildPackage({
       cwd,
@@ -67,7 +67,7 @@ it.each(/** @type {const} */ (['cjs', 'es']))(
       outDir: 'node_modules/grid',
       format,
       tsconfig: 'tsconfig.json',
-      dts: { generator: 'tsgo', tsgo: { path: tsc } },
+      dts: { generator: 'tsgo', tsgo: { moduleUrl: import.meta.resolve('typescript') } },
       outExtensions: () => ({ js: format === 'es' ? '.mjs' : '.js' }),
       cjsDefault: false,
       deps: { neverBundle: true },
