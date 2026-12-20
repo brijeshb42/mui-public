@@ -17,52 +17,22 @@ function renderJSDocLink(symbol: string, documentedNames?: Set<string>): string 
   return `\`${symbol}\``;
 }
 
-/**
- * Extracts text content from a JSDoc description array.
- *
- * typescript-api-extractor returns a description as an array of JSDoc nodes when
- * the comment contains `{@link}` tags: plain-text nodes carry a `text` property,
- * while link nodes carry the referenced symbol in `name.escapedText`. Link nodes
- * are turned into markdown via {@link renderJSDocLink}, gated on `documentedNames`.
- */
-export function extractJSDocText(nodes: unknown[], documentedNames?: Set<string>): string {
-  return nodes
-    .map((node) => {
-      if (typeof node === 'object' && node !== null) {
-        // Regular text nodes have a 'text' property with content
-        if ('text' in node) {
-          const text = (node as { text?: unknown }).text;
-          if (typeof text === 'string' && text) {
-            return text;
-          }
-        }
-        // JSDocLink nodes (kind 325) have the symbol name in name.escapedText
-        if ('name' in node) {
-          const name = (node as { name?: { escapedText?: string } }).name;
-          if (name && typeof name.escapedText === 'string') {
-            return renderJSDocLink(name.escapedText, documentedNames);
-          }
-        }
-      }
-      return '';
-    })
-    .join('');
-}
+// A URL target is left alone: `formatSeeTags` turns those into external links.
+const JSDOC_SYMBOL_LINK =
+  /\{@link(?:code|plain)?\s+([A-Za-z_$][\w$]*(?:\.[\w$]+)*)(?=[\s|}])\s*\|?\s*([^}]*?)\s*\}/g;
 
 /**
- * Checks if an array looks like JSDoc description nodes from typescript-api-extractor.
- * These have properties like 'pos', 'end', 'kind', 'text' from the TypeScript AST.
+ * Renders the `{@link symbol}` references in a JSDoc text as markdown.
+ *
+ * A reference with its own label renders as that label. A bare reference goes
+ * through {@link renderJSDocLink}, gated on `documentedNames`; a member reference
+ * such as `Options.name` has no heading of its own, so it renders as a code span.
  */
-export function isJSDocNodeArray(value: unknown[]): boolean {
-  if (value.length === 0) {
-    return false;
-  }
-  const first = value[0];
-  return (
-    typeof first === 'object' &&
-    first !== null &&
-    'pos' in first &&
-    'end' in first &&
-    'kind' in first
-  );
+export function renderJSDocLinks(text: string, documentedNames?: Set<string>): string {
+  return text.replace(JSDOC_SYMBOL_LINK, (_match, symbol: string, label: string) => {
+    if (label) {
+      return label;
+    }
+    return symbol.includes('.') ? `\`${symbol}\`` : renderJSDocLink(symbol, documentedNames);
+  });
 }

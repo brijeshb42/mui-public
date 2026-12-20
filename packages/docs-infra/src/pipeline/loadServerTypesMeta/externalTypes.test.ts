@@ -727,7 +727,7 @@ describe('external types collection via formatType', () => {
 
       expect(collector.collected.get('Tone')).toEqual({
         name: 'Tone',
-        definition: "'muted' | 'size' | 'color'",
+        definition: "'muted' | 'color' | 'size'",
       });
     });
 
@@ -752,7 +752,7 @@ describe('external types collection via formatType', () => {
 
       expect(collector.collected.get('Formatter')).toEqual({
         name: 'Formatter',
-        definition: "(tone: 'size' | 'color') => string",
+        definition: "(tone: 'color' | 'size') => string",
       });
     });
   });

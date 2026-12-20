@@ -3,7 +3,11 @@
 import fs from 'fs/promises';
 // eslint-disable-next-line n/prefer-node-protocol
 import path from 'path';
-import ts from 'typescript';
+import { API, formatDiagnostics } from 'typescript/sync';
+import type { CompilerOptions } from '@mui/internal-typescript-api-extractor';
+
+/** Compiler options of a tsconfig, with the directory its `paths` are relative to. */
+export type TsConfigCompilerOptions = CompilerOptions & { pathsBasePath?: string };
 
 // Cache for loaded TypeScript configurations
 // Uses process object to persist across Turbopack module contexts
@@ -13,14 +17,14 @@ const TSCONFIG_WATCHERS_KEY = Symbol.for('@mui/docs-infra/tsconfig-watchers');
 interface ProcessWithTsConfigCache {
   [TSCONFIG_CACHE_KEY]?: Map<
     string,
-    Promise<{ projectPath: string; options: ts.CompilerOptions; dependencies: string[] }>
+    Promise<{ projectPath: string; options: TsConfigCompilerOptions; dependencies: string[] }>
   >;
   [TSCONFIG_WATCHERS_KEY]?: Set<string>;
 }
 
 function getTsConfigCache(): Map<
   string,
-  Promise<{ projectPath: string; options: ts.CompilerOptions; dependencies: string[] }>
+  Promise<{ projectPath: string; options: TsConfigCompilerOptions; dependencies: string[] }>
 > {
   const processObj = process as ProcessWithTsConfigCache;
   if (!processObj[TSCONFIG_CACHE_KEY]) {
@@ -68,12 +72,6 @@ function setupFileWatcher(filePath: string): void {
   })();
 }
 
-const FORMAT_DIAGNOSTICS_HOST: ts.FormatDiagnosticsHost = {
-  getCanonicalFileName: (fileName) => fileName,
-  getCurrentDirectory: () => ts.sys.getCurrentDirectory(),
-  getNewLine: () => ts.sys.newLine,
-};
-
 /**
  * Reads and parses a tsconfig, letting TypeScript resolve `extends` with the same
  * semantics as `tsc`. Throws the first configuration error as an `Error`.
@@ -81,27 +79,39 @@ const FORMAT_DIAGNOSTICS_HOST: ts.FormatDiagnosticsHost = {
 async function loadTypescriptConfigUncached(configPath: string) {
   const projectPath = path.dirname(configPath);
 
-  const data = await fs.readFile(configPath, 'utf-8');
-  const sourceFile = ts.readJsonConfigFile(configPath, () => data);
+  // Fails with the file system's own error when the tsconfig is missing
+  await fs.access(configPath);
 
-  const parsed = ts.parseJsonSourceFileConfigFileContent(
-    sourceFile,
-    ts.sys,
-    projectPath,
-    undefined,
-    configPath,
-  );
+  const api = new API();
+  try {
+    // Parsing the config file doesn't report syntax errors of the JSON itself
+    const syntaxError = api.readConfigFile(configPath).error;
+    const parsed = api.parseConfigFile(configPath);
+    const [diagnostic] = syntaxError ? [syntaxError] : parsed.errors;
+    if (diagnostic) {
+      throw new Error(formatDiagnostics([diagnostic], api).trim());
+    }
 
-  const [diagnostic] = ts.getConfigFileParsingDiagnostics(parsed);
-  if (diagnostic) {
-    throw new Error(ts.formatDiagnostic(diagnostic, FORMAT_DIAGNOSTICS_HOST).trim());
+    // The files a tsconfig extends are only listed for a project that is open
+    const snapshot = api.createSnapshot({ openProjects: [configPath] });
+    const configFiles = snapshot.getConfiguredProject(configPath)?.program.getConfigFileNames();
+    if (!configFiles) {
+      throw new Error(`Could not open the TypeScript project of ${configPath}`);
+    }
+    // TypeScript reports extended files with forward slashes
+    const extendedFiles = configFiles
+      .map((file) => path.normalize(file))
+      .filter((file) => file !== configPath);
+    extendedFiles.forEach(setupFileWatcher);
+
+    return {
+      projectPath,
+      options: parsed.options as TsConfigCompilerOptions,
+      dependencies: [configPath, ...extendedFiles],
+    };
+  } finally {
+    api.close();
   }
-
-  // TypeScript reports extended files with forward slashes
-  const extendedFiles = (sourceFile.extendedSourceFiles ?? []).map((file) => path.normalize(file));
-  extendedFiles.forEach(setupFileWatcher);
-
-  return { projectPath, options: parsed.options, dependencies: [configPath, ...extendedFiles] };
 }
 
 /**

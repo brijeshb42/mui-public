@@ -214,7 +214,7 @@ type UseStreamOptions<P, O> = {
   channelKey?: string | null;
   /**
    * Opt into stale-while-revalidate: once the list has finished streaming,
-   * automatically  it once on the first idle
+   * automatically `UseStreamResult.refresh` it once on the first idle
    * period (via `requestIdleCallback`). Client-only; the current list stays
    * visible while the background re-stream runs.
    */

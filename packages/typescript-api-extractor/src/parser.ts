@@ -1,4 +1,4 @@
-import * as ts from './ts';
+import type * as ts from './ts';
 import type {
   ModuleNode,
   AnyType,

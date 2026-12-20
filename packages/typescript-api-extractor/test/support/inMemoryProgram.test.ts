@@ -1,6 +1,6 @@
 import path from 'node:path';
-import * as ts from '../../src/ts';
 import { expect, it } from 'vitest';
+import * as ts from '../../src/ts';
 import { createInMemoryProgram } from './inMemoryProgram';
 
 function getSemanticDiagnosticMessages(program: ts.Program): string[] {

@@ -1,9 +1,9 @@
-import ts from 'typescript';
+import fs from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import type * as tae from '@mui/internal-typescript-api-extractor';
 import { formatType, prettyFormatType } from './formatType';
 import { formatProperties, formatDetailedType } from './format';
-import { parseTestSources } from './parseTestSources';
+import { getDefaultLibPath, parseTestSources } from './parseTestSources';
 import { isObjectType } from './typeGuards';
 import type { ExternalTypesCollector } from './externalTypes';
 
@@ -170,7 +170,7 @@ export interface Cell {
 `,
       },
       {
-        lib: ts.sys.readFile(`${ts.getDefaultLibFilePath({}).replace(/[^/]+$/, '')}lib.es5.d.ts`),
+        lib: fs.readFileSync(getDefaultLibPath(), 'utf8'),
       },
     ).filter((exportNode) => exportNode.name === 'Cell');
     const column =
@@ -227,7 +227,7 @@ export interface Cell {
 `,
       },
       {
-        lib: ts.sys.readFile(`${ts.getDefaultLibFilePath({}).replace(/[^/]+$/, '')}lib.es5.d.ts`),
+        lib: fs.readFileSync(getDefaultLibPath(), 'utf8'),
       },
     ).filter((exportNode) => exportNode.name === 'Cell');
     const column =
@@ -567,13 +567,13 @@ export interface Cell {
     it('should expand a keyof operator alongside other members of a union', () => {
       const source = 'export interface Props {\n  match?: boolean | keyof Config;\n}';
 
-      expect(formatProp(source, 'match')).toBe("boolean | 'size' | 'color'");
+      expect(formatProp(source, 'match')).toBe("boolean | 'color' | 'size'");
     });
 
     it('should expand a keyof operator standing alone', () => {
       const source = 'export interface Props {\n  all?: keyof Config;\n}';
 
-      expect(formatProp(source, 'all')).toBe("'size' | 'color'");
+      expect(formatProp(source, 'all')).toBe("'color' | 'size'");
     });
 
     it('should expand a keyof operator over a generic to its base constraint', () => {
@@ -593,7 +593,7 @@ export interface Cell {
     it('should still expand a keyof operator over a concrete type in raw declarations', () => {
       const source = 'export interface Box<T> {\n  tone?: keyof Config;\n  other?: T;\n}';
 
-      expect(formatProp(source, 'tone', { preserveTypeParameters: true })).toBe("'size' | 'color'");
+      expect(formatProp(source, 'tone', { preserveTypeParameters: true })).toBe("'color' | 'size'");
     });
 
     it('should not repeat a key the union already lists next to the operator', () => {
@@ -654,20 +654,20 @@ export interface Cell {
     it('should group a union member so it binds before the intersection', () => {
       const source = 'export interface Props {\n  tone: keyof Config & Meta;\n}';
 
-      expect(formatProp(source, 'tone')).toBe("('size' | 'color') & Meta");
+      expect(formatProp(source, 'tone')).toBe("('color' | 'size') & Meta");
     });
 
     it('should group a union member intersected with an intrinsic', () => {
       const source = 'export interface Props {\n  tone: keyof Config & string;\n}';
 
-      expect(formatProp(source, 'tone')).toBe("('size' | 'color') & string");
+      expect(formatProp(source, 'tone')).toBe("('color' | 'size') & string");
     });
 
     it('should leave intersection members of a union ungrouped', () => {
       const source = 'export interface Props {\n  tone: Tone & Meta;\n}';
 
       // `&` already binds tighter than `|`, so these read correctly as written.
-      expect(formatProp(source, 'tone')).toBe("'muted' & Meta | 'loud' & Meta");
+      expect(formatProp(source, 'tone')).toBe("'loud' & Meta | 'muted' & Meta");
     });
 
     it('should not group a union nested inside a member', () => {
@@ -675,7 +675,7 @@ export interface Cell {
 
       // The object member's own braces already group its pipe, so only the operand is
       // wrapped.
-      expect(formatProp(source, 'tone')).toBe("('size' | 'color') & { x: string | number }");
+      expect(formatProp(source, 'tone')).toBe("('color' | 'size') & { x: string | number }");
     });
   });
 
@@ -1790,13 +1790,13 @@ describe('external type sources', () => {
 
   it('records where an external type is declared', () => {
     expect(collectSources({ 'types.ts': 'export interface Props { el: Element }' })).toEqual({
-      Element: { kind: 'lib', files: ['lib.d.ts'] },
+      Element: { kind: 'lib', files: ['lib.es5.d.ts'] },
     });
   });
 
   it('records the external type of an optional prop', () => {
     expect(collectSources({ 'types.ts': 'export interface Props { el?: Element }' })).toEqual({
-      Element: { kind: 'lib', files: ['lib.d.ts'] },
+      Element: { kind: 'lib', files: ['lib.es5.d.ts'] },
     });
   });
 
@@ -1809,8 +1809,8 @@ describe('external type sources', () => {
 
   it('records external types in type arguments', () => {
     expect(collectSources({ 'types.ts': 'export interface Props { box: Box<Element> }' })).toEqual({
-      Box: { kind: 'lib', files: ['lib.d.ts'] },
-      Element: { kind: 'lib', files: ['lib.d.ts'] },
+      Box: { kind: 'lib', files: ['lib.es5.d.ts'] },
+      Element: { kind: 'lib', files: ['lib.es5.d.ts'] },
     });
   });
 

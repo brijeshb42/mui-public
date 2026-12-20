@@ -52,9 +52,9 @@ Re-export of [Close](#close) props.
 
 ## Export Groups
 
+- `Default`: `AlertDialogTriggerProps`, `AlertDialogTriggerState`, `AlertDialogCloseProps`
 - `AlertDialog.Trigger`: `AlertDialog.Trigger`, `AlertDialog.Trigger.Props`, `AlertDialog.Trigger.State`
 - `AlertDialog.Close`: `AlertDialog.Close`, `AlertDialog.Close.Props`
-- `Default`: `AlertDialogCloseProps`, `AlertDialogTriggerProps`, `AlertDialogTriggerState`
 
 ## Canonical Types
 

@@ -19,6 +19,17 @@ separate process that starts with the first program and ends with the Node.js pr
     files on disk, for files that only exist in memory
 - **Returns:** `Program`, the program type of `typescript/sync`
 
+### `disposeProgram(program: Program)`
+
+Releases the compiler resources of a program created by `createProgram`. Call it once
+the program is no longer needed in a long-running process, where every program otherwise
+stays in the compiler's memory. The program can't be used afterwards. Module nodes parsed
+from it stay valid.
+
+- **Parameters:**
+  - `program`: Program created by `createProgram`
+- **Throws:** when the program was not created by `createProgram` or is already disposed
+
 ### `loadConfig(tsConfigPath: string)`
 
 Loads and parses a TypeScript configuration file.

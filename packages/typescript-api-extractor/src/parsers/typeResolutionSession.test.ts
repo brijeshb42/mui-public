@@ -1,5 +1,5 @@
-import type * as ts from '../ts';
 import { expect, it } from 'vitest';
+import type * as ts from '../ts';
 import { ObjectNode, parseFromProgram } from '../index';
 import { resolveType } from './typeResolver';
 import { createInMemoryProgram } from '../../test/support/inMemoryProgram';

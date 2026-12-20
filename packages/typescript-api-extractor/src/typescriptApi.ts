@@ -28,7 +28,7 @@ const programOrigins = new WeakMap<Program, ProgramOrigin>();
  * @param options - Compiler options returned by `loadConfig` or supplied directly.
  * @param sourceTexts - Contents by absolute file path that take the place of the
  * files on disk, for files that only exist in memory.
- * @returns The program, which holds compiler resources until it is disposed.
+ * @returns The program, which holds compiler resources until `disposeProgram` releases them.
  */
 export function createProgram(
   rootNames: readonly string[],
@@ -45,22 +45,36 @@ export function createProgram(
 }
 
 /**
+ * Releases the compiler resources of a program. The program, its checker, and the types,
+ * symbols and nodes read from it can't be used afterwards. Parsed output stays valid.
+ *
+ * @param program - Program created by `createProgram`.
+ */
+export function disposeProgram(program: Program): void {
+  const origin = programOrigins.get(program);
+  if (!origin) {
+    throw new Error('The program was not created by `createProgram`, or is already disposed.');
+  }
+  programOrigins.delete(program);
+  origin.snapshot.dispose();
+}
+
+/**
  * Creates a copy of a program in which some files have other contents.
  *
  * @param program - Program created by `createProgram`.
  * @param options - Compiler options of the copy.
  * @param replacedTexts - New contents by absolute file path.
- * @returns The copy and a function that releases its compiler resources.
+ * @returns The copy, to release with `disposeProgram`.
  */
 export function createProgramWithReplacedFiles(
   program: Program,
   options: RawCompilerOptions,
   replacedTexts: ReadonlyMap<string, string>,
-): { program: Program; dispose: () => void } {
-  const copy = createProgram(
+): Program {
+  return createProgram(
     program.getRootFileNames(),
     options,
     new Map([...(programOrigins.get(program)?.sourceTexts ?? []), ...replacedTexts]),
   );
-  return { program: copy, dispose: () => programOrigins.get(copy)?.snapshot.dispose() };
 }

@@ -4,7 +4,6 @@ import fs from 'fs/promises';
 // eslint-disable-next-line n/prefer-node-protocol
 import { fileURLToPath } from 'url';
 import { resolve } from 'import-meta-resolve';
-import type ts from 'typescript';
 import { resolveVariantPathsWithFs } from '../loadServerCodeMeta';
 import { fileUrlToPortablePath, portablePathToFileUrl } from '../loaderUtils/fileUrlToPortablePath';
 
@@ -15,7 +14,7 @@ export interface ResolveLibrarySourceFilesOptions {
   resourcePath: string;
   /** File URL to the webpack root context (file:// protocol, must end with /) */
   rootContextDirUrl: string;
-  tsconfigPaths?: ts.MapLike<string[]>;
+  tsconfigPaths?: Record<string, string[]>;
   /** Base path for resolving tsconfig paths (must end with /) */
   pathsBaseDir?: string;
   watchSourceDirectly?: boolean;
@@ -33,7 +32,7 @@ export interface ResolveLibrarySourceFilesResult {
  * @param tsconfigPaths - The paths object from tsconfig.json
  * @returns A map of regex patterns to replacement templates
  */
-function transformTsconfigPaths(tsconfigPaths: ts.MapLike<string[]>): Record<string, string[]> {
+function transformTsconfigPaths(tsconfigPaths: Record<string, string[]>): Record<string, string[]> {
   const paths: Record<string, string[]> = {};
 
   Object.keys(tsconfigPaths).forEach((key) => {

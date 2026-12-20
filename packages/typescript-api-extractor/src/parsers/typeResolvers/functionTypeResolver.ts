@@ -1,4 +1,3 @@
-import type { FunctionDeclaration } from '../../ts';
 import type * as ts from '../../ts';
 import type { ScopedParserContext } from '../../parserContext';
 import { FunctionNode } from '../../models';
@@ -53,7 +52,7 @@ function buildFunctionNodeFromType(
   // recovered from authored type nodes retain their namespace and type args.
   if (typeName?.name === 'default') {
     typeName = new TypeName(
-      (getValueDeclaration(symbol) as FunctionDeclaration | undefined)?.name?.getText() ??
+      (getValueDeclaration(symbol) as ts.FunctionDeclaration | undefined)?.name?.getText() ??
         'default',
       typeName.namespaces,
       typeName.typeArguments,

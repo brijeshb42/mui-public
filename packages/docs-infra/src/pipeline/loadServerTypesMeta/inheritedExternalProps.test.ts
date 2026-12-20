@@ -2,9 +2,9 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import ts from 'typescript';
-import { parseFromProgram } from '@mui/internal-typescript-api-extractor';
+import { createProgram, parseFromProgram } from '@mui/internal-typescript-api-extractor';
 import type { ComponentNode, ExportNode, ObjectNode } from '@mui/internal-typescript-api-extractor';
+import * as ts from './ts';
 import { augmentComponentsWithInheritedProps } from './inheritedExternalProps';
 import type { InheritedExternalPropsConfig } from './inheritedExternalProps';
 import { formatType } from './formatType';
@@ -187,7 +187,7 @@ beforeAll(() => {
   writeFileSync(path.join(projectDir, 'index.ts'), LIBRARY_ENTRY);
 
   entry = path.join(projectDir, 'index.ts');
-  program = ts.createProgram([entry], {
+  program = createProgram([entry], {
     target: ts.ScriptTarget.ES2020,
     module: ts.ModuleKind.NodeNext,
     moduleResolution: ts.ModuleResolutionKind.NodeNext,
@@ -222,7 +222,7 @@ describe('augmentComponentsWithInheritedProps', () => {
   it('formats a synthesized render prop with the resolved type arguments', () => {
     const component = findExport('Root').type as ComponentNode;
     expect(formatProp(component, 'render')).toBe(
-      'ReactElement | ((props: HTMLProps, state: Root.State) => ReactElement)',
+      '((props: HTMLProps, state: Root.State) => ReactElement) | ReactElement',
     );
   });
 

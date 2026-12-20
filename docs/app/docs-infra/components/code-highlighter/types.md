@@ -56,7 +56,7 @@ never reaches the path that renders precomputed content.
 | sourceParser            | `Promise<ParseSource>`                         | -         | Promise resolving to a source parser for syntax highlighting                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | sourceTransformers      | `SourceTransformers`                           | -         | Array of source transformers for code processing (for example, TypeScript to JavaScript)                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | url                     | `string`                                       | -         | Source URL where the code content originates from                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| urlPrefix               | `{ from: string; to: string }`                 | -         | Optional URL-prefix rewrite forwarded to .&#xA;Lets the demo factory translate local `file://` URLs returned by&#xA;`loadSource` into hosted URLs before they reach the client.                                                                                                                                                                                                                                                                                                                                         |
+| urlPrefix               | `{ from: string; to: string }`                 | -         | Optional URL-prefix rewrite forwarded to `LoadFileOptions.urlPrefix`.&#xA;Lets the demo factory translate local `file://` URLs returned by&#xA;`loadSource` into hosted URLs before they reach the client.                                                                                                                                                                                                                                                                                                              |
 | variant                 | `string`                                       | -         | Currently selected variant name                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | variantType             | `string`                                       | -         | What type of variants are available (for example, a type `packageManager` when variants `npm` and `yarn` are available)                                                                                                                                                                                                                                                                                                                                                                                                 |
 | variants                | `string[]`                                     | -         | Static variant names that should be fetched at runtime                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -429,7 +429,7 @@ type CodeFunctionProps = {
   /** Array of source enhancers that run after parsing to enhance the HAST tree */
   sourceEnhancers?: SourceEnhancers;
   /**
-   * Optional URL-prefix rewrite forwarded to .
+   * Optional URL-prefix rewrite forwarded to `LoadFileOptions.urlPrefix`.
    * Lets the demo factory translate local `file://` URLs returned by
    * `loadSource` into hosted URLs before they reach the client.
    */
@@ -553,7 +553,7 @@ type CodeHighlighterBaseProps<T extends {}> = {
   /** Array of source enhancers that run after parsing to enhance the HAST tree */
   sourceEnhancers?: SourceEnhancers;
   /**
-   * Optional URL-prefix rewrite forwarded to .
+   * Optional URL-prefix rewrite forwarded to `LoadFileOptions.urlPrefix`.
    * Lets the demo factory translate local `file://` URLs returned by
    * `loadSource` into hosted URLs before they reach the client.
    */
@@ -628,14 +628,14 @@ type CodeHighlighterClientProps = {
   defaultVariant?: string;
   /** Global static code snippets to inject, typically for styling or tooling */
   globalsCode?: (string | Code)[];
-  /** Whether fallback content should include extra files */
-  fallbackUsesExtraFiles?: boolean;
-  /** Whether fallback content should include all variants */
-  fallbackUsesAllVariants?: boolean;
   /** Pre-computed code data from build-time optimization */
   precompute?: Code;
   /** Loads the complete precomputed source after the fallback approaches the viewport. */
   loadPrecompute?: () => Promise<Code>;
+  /** Whether fallback content should include extra files */
+  fallbackUsesExtraFiles?: boolean;
+  /** Whether fallback content should include all variants */
+  fallbackUsesAllVariants?: boolean;
   /**
    * Paint only the collapsed window in the `ContentLoading` fallback and defer
    * each file's full fallback into the compressed payload. Shrinks the initial
@@ -799,7 +799,7 @@ type CodeHighlighterProps<T extends {}> = {
   /** Array of source enhancers that run after parsing to enhance the HAST tree */
   sourceEnhancers?: SourceEnhancers;
   /**
-   * Optional URL-prefix rewrite forwarded to .
+   * Optional URL-prefix rewrite forwarded to `LoadFileOptions.urlPrefix`.
    * Lets the demo factory translate local `file://` URLs returned by
    * `loadSource` into hosted URLs before they reach the client.
    */
@@ -1049,7 +1049,7 @@ type ControlledVariantCode = {
    * back to — then swaps to the edited `source`. Read by `useVariantBuilds`;
    * stripped on the next edit so it does not linger in the controlled state.
    */
-  original?: Pick<ControlledVariantCode, 'source' | 'extraFiles'>;
+  original?: Pick<ControlledVariantCode, 'extraFiles' | 'source'>;
 };
 ```
 
@@ -1273,14 +1273,14 @@ type LoadVariantOptions = {
    * client.
    */
   urlPrefix?: { from: string; to: string };
-  /** Promise resolving to a source parser for syntax highlighting */
-  sourceParser?: Promise<ParseSource>;
-  /** Function to load raw source code and dependencies */
-  loadSource?: LoadSource;
   /** Function to load specific variant metadata */
   loadVariantMeta?: LoadVariantMeta;
+  /** Function to load raw source code and dependencies */
+  loadSource?: LoadSource;
   /** Array of source transformers for code processing (for example, TypeScript to JavaScript) */
   sourceTransformers?: SourceTransformers;
+  /** Promise resolving to a source parser for syntax highlighting */
+  sourceParser?: Promise<ParseSource>;
   /** Array of source enhancers that run after parsing to enhance the HAST tree */
   sourceEnhancers?: SourceEnhancers;
 };
@@ -1437,7 +1437,7 @@ type VariantSource = string | HastRoot | { hastJson: string } | { hastCompressed
 
 ## Export Groups
 
-- `CodeHighlighter`: `useCodeFallback`, `UseCodeFallbackResult`, `useContentFrame`, `UseContentFrameResult`, `mergeComments`, `CodeHighlighter`
+- `CodeHighlighter`: `CodeHighlighter`, `useCodeFallback`, `UseCodeFallbackResult`, `useContentFrame`, `UseContentFrameResult`, `mergeComments`
 - `CodeHighlighterTypes`: `Components`, `EditableSourceProjection`, `Transforms`, `ExternalImportItem`, `Externals`, `HastRoot`, `VariantSource`, `VariantExtraFiles`, `VariantCode`, `Code`, `CollapseMap`, `ControlledVariantExtraFiles`, `ControlledVariantCode`, `ControlledCode`, `ContentProps`, `Fallbacks`, `ContentLoadingFile`, `ContentLoadingVariant`, `BaseContentLoadingProps`, `ContentLoadingProps`, `LoadCodeMeta`, `LoadVariantMeta`, `LoadSource`, `TransformSource`, `ParseSource`, `SourceTransformer`, `SourceTransformers`, `SourceComments`, `SourceEnhancer`, `SourceEnhancers`, `LoadFileOptions`, `LoadVariantOptions`, `LoadFallbackCodeOptions`, `CodeIdentityProps`, `CodeContentProps`, `CodeLoadingProps`, `CodeFunctionProps`, `ContentFrameProps`, `CodeRenderingProps`, `CodeClientRenderingProps`, `CodeHighlighterBaseProps`, `CodeHighlighterClientProps`, `CodeHighlighterProps`
 
 ## External Type Links

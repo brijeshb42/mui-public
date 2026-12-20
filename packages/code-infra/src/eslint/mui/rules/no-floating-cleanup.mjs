@@ -47,7 +47,7 @@ export default createRule({
 
     /**
      * Does this type (or any union member) look like a cleanup function?
-     * @param {import('typescript').Type} type
+     * @param {ReturnType<typeof checker.getTypeAtLocation>} type
      * @returns {boolean}
      */
     function isCleanupType(type) {
@@ -59,7 +59,7 @@ export default createRule({
     }
 
     /**
-     * @param {import('typescript').Type} type
+     * @param {ReturnType<typeof checker.getTypeAtLocation>} type
      * @returns {string}
      */
     function describeType(type) {

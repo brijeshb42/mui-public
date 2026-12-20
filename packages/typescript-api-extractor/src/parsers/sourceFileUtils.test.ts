@@ -1,5 +1,5 @@
-import * as ts from '../ts';
 import { expect, it } from 'vitest';
+import * as ts from '../ts';
 import { getApi } from '../typescriptApi';
 import {
   declarationHasNodeModulesPathSegment,

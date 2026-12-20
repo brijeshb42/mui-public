@@ -1,4 +1,3 @@
-import path from 'node:path';
 import * as ts from '../ts';
 import { TypeName, withTypeName } from '../models';
 import type { ExportNode } from '../models';
@@ -6,7 +5,7 @@ import type { ScopedParserContext } from '../parserContext';
 import { createParserContext } from '../parserContextFactory';
 import { getFullName } from './common';
 import { parseExport } from './exportParser';
-import { createProgramWithReplacedFiles } from '../typescriptApi';
+import { createProgramWithReplacedFiles, disposeProgram } from '../typescriptApi';
 import { unwrapParenthesizedTypeNode } from './typeResolvers/typeOperatorTypeNodes';
 import { getDeclarations } from './symbolDeclarations';
 import { getTypeFromTypeNode } from './syntaxUtils';
@@ -233,7 +232,7 @@ export function substituteConditionalExports(
     return replacements;
   }
 
-  const { companionProgram, getFailures, dispose } = createCompanionProgram(program, insertions);
+  const { companionProgram, getFailures } = createCompanionProgram(program, insertions);
   try {
     const companionChecker = companionProgram.getProject().checker;
     const aliasesByName = new Map<string, ts.TypeAliasDeclaration>();
@@ -316,7 +315,7 @@ export function substituteConditionalExports(
       }
     }
   } finally {
-    dispose();
+    disposeProgram(companionProgram);
   }
 
   return replacements;
@@ -611,7 +610,6 @@ function createCompanionProgram(
 ): {
   companionProgram: ts.Program;
   getFailures: () => Map<ts.TypeAliasDeclaration, string>;
-  dispose: () => void;
 } {
   const declarationsByFile = new Map<ts.SourceFile, ts.TypeAliasDeclaration[]>();
   for (const declaration of insertions.keys()) {
@@ -654,8 +652,7 @@ function createCompanionProgram(
     noUnusedParameters: false,
     noUnusedLocals: false,
   };
-  const companion = createProgramWithReplacedFiles(program, options, replacedTexts);
-  const companionProgram = companion.program;
+  const companionProgram = createProgramWithReplacedFiles(program, options, replacedTexts);
 
   // Checking a file checks every statement in it, which costs more than the rest of the
   // substitution together. So it only happens once a probe shows an error.
@@ -682,7 +679,7 @@ function createCompanionProgram(
     return failures;
   };
 
-  return { companionProgram, getFailures, dispose: companion.dispose };
+  return { companionProgram, getFailures };
 }
 
 function collectGeneratedAliases(

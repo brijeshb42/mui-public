@@ -1,16 +1,20 @@
-import type { CompilerOptions } from 'typescript';
+import type {
+  CompilerOptions,
+  ExportNode,
+  TypeName,
+  AnyType,
+} from '@mui/internal-typescript-api-extractor';
 // eslint-disable-next-line n/prefer-node-protocol
 import { fileURLToPath } from 'url';
-import { parseFromProgram } from '@mui/internal-typescript-api-extractor';
-import type { ExportNode, TypeName, AnyType } from '@mui/internal-typescript-api-extractor';
-import ts from 'typescript';
+import { disposeProgram, parseFromProgram } from '@mui/internal-typescript-api-extractor';
+import * as ts from './ts';
 import { createOptimizedProgram } from './createOptimizedProgram';
 import { augmentComponentsWithInheritedProps } from './inheritedExternalProps';
 import type { InheritedExternalPropsConfig } from './inheritedExternalProps';
 import { findConstantNamespaces, foldConstantNamespaces } from './constantGroups';
 import { dropTypeOnlyDuplicates } from './dropTypeOnlyDuplicates';
 import { PARSER_OPTIONS } from './constants';
-import { extractJSDocText, isJSDocNodeArray } from './extractJSDocText';
+import { renderJSDocLinks } from './extractJSDocText';
 import { PerformanceTracker } from './performanceTracking';
 import type { PerformanceLog } from './performanceTracking';
 import { nameMark } from '../loadPrecomputedCodeHighlighter/performanceLogger';
@@ -18,15 +22,19 @@ import { nameMark } from '../loadPrecomputedCodeHighlighter/performanceLogger';
 /**
  * Strips functions from objects so they can cross the worker boundary.
  * Structured clone can't handle functions but handles everything else fine.
- * Also normalizes typescript-api-extractor JSDoc description arrays to strings,
- * resolving `{@link}` references against `documentedNames` so only symbols with
- * a heading on the page become anchor links.
+ * Also resolves the `{@link}` references in typescript-api-extractor JSDoc text
+ * against `documentedNames` so only symbols with a heading on the page become
+ * anchor links.
  */
 function stripFunctions<T>(
   value: T,
   documentedNames?: Set<string>,
   visited = new WeakMap<object, unknown>(),
 ): T {
+  if (typeof value === 'string') {
+    return renderJSDocLinks(value, documentedNames) as T;
+  }
+
   // Primitives, null, undefined - return as-is
   if (value === null || value === undefined || typeof value !== 'object') {
     return value;
@@ -39,10 +47,6 @@ function stripFunctions<T>(
 
   // Arrays
   if (Array.isArray(value)) {
-    // Normalize JSDoc description arrays to strings
-    if (isJSDocNodeArray(value)) {
-      return extractJSDocText(value, documentedNames) as T;
-    }
     const result: unknown[] = [];
     visited.set(value, result);
     for (const item of value) {
@@ -116,7 +120,7 @@ function collectSourceFileDependencies(
   visited: Set<string>,
 ): string[] {
   const dependencies: string[] = [];
-  const checker = program.getTypeChecker();
+  const checker = program.getProject().checker;
 
   // Mark this file as visited to prevent cycles
   if (visited.has(sourceFile.fileName)) {
@@ -125,7 +129,7 @@ function collectSourceFileDependencies(
   visited.add(sourceFile.fileName);
 
   // Walk through all import/export declarations in the source file
-  ts.forEachChild(sourceFile, function visit(node) {
+  sourceFile.forEachChild(function visit(node) {
     let moduleSpecifier: ts.Expression | undefined;
 
     if (ts.isImportDeclaration(node) && node.moduleSpecifier) {
@@ -138,9 +142,9 @@ function collectSourceFileDependencies(
       // Resolve the module to get the actual file path
       const symbol = checker.getSymbolAtLocation(moduleSpecifier);
       if (symbol) {
-        const declarations = symbol.getDeclarations();
-        if (declarations && declarations.length > 0) {
-          const declSourceFile = declarations[0].getSourceFile();
+        const declaration = symbol.declarations[0]?.resolve();
+        if (declaration) {
+          const declSourceFile = declaration.getSourceFile();
           const fileName = declSourceFile.fileName;
 
           // Skip declaration files and node_modules
@@ -462,7 +466,12 @@ export async function processTypes(request: WorkerRequest): Promise<WorkerRespon
       },
     );
 
-    const variantResults = await Promise.all(variantPromises);
+    let variantResults;
+    try {
+      variantResults = await Promise.all(variantPromises);
+    } finally {
+      disposeProgram(program);
+    }
 
     // Process results and collect dependencies
     const variantData: Record<string, VariantResult> = {};

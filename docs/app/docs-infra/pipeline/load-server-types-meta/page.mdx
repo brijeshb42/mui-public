@@ -9,7 +9,7 @@ The core server-side function for loading and formatting TypeScript type metadat
 - Loads and caches TypeScript configuration with file-watcher invalidation
 - Resolves library source files, supporting relative paths, tsconfig path aliases, and external packages
 - Attaches the data attributes and CSS variables an entrypoint exports to their components
-- Extracts types via a dedicated worker thread with a cached in-memory TypeScript language service
+- Extracts types via a dedicated worker thread that holds the TypeScript compiler process
 - Formats components, hooks, functions, classes, and raw types into structured metadata
 - Rewrites type references to canonical namespaced names for re-exported component libraries
 - Deduplicates types, groups by component, and organizes exports for UI consumption
@@ -106,17 +106,13 @@ const result = await loadServerTypesMeta({
 
 ## Performance
 
-### First Request
+### Every Request
 
-~500-1200ms to create the TypeScript program and parse types (depends on project size)
-
-### Subsequent Requests
-
-~100-140ms using the cached language service and file data
+Each request creates a TypeScript program for its entrypoints, parses types, and releases the program. Files are read from disk every time, so a request always sees their current contents.
 
 ### Multi-Process Improvement
 
-~87-92% improvement vs. creating separate language services per process, thanks to the socket-based IPC sharing a single TypeScript program
+The socket-based IPC shares a single TypeScript compiler process, instead of one per process
 
 ## Processing Pipeline
 
@@ -136,7 +132,7 @@ Resolves variant paths to actual file system locations, handling three categorie
 
 Type extraction is offloaded to a dedicated worker thread. Inside the worker:
 
-- **Creates an optimized TypeScript program** using an in-memory `LanguageServiceHost` singleton that caches file contents and tracks versions for incremental updates
+- **Creates a TypeScript program** that only contains the entrypoints and their dependencies, and releases it once the types are parsed
 - **Parses exports** using `typescript-api-extractor`'s `parseFromProgram`, which extracts components, hooks, functions, classes, type aliases, and interfaces with their full type trees
 - **Builds a type name map** from flat export names to their dotted equivalents (for example, `AccordionRootState` → `Accordion.Root.State`), only when both the flat and dotted names exist as exports
 - **Folds constant namespaces** — the parser flattens `export * as Name from './module'` into one export per member; when the module's value exports are all literal constants (type-only exports are ignored), the members are collapsed back into a single [constant group](#constant-groups) named `Name`
@@ -244,20 +240,19 @@ The function uses a worker-based architecture for efficient TypeScript processin
 
 ### Worker Thread Responsibilities
 
-- Creating and caching the TypeScript language service (in-memory `LanguageServiceHost` singleton)
+- Creating a TypeScript program per request in the TypeScript compiler process
 - Parsing exports with `typescript-api-extractor`
 - Building type name maps and collecting dependencies
-- Tracking file versions for incremental updates
 
-The worker manager uses a `Symbol.for()` key on the `process` object to ensure the singleton persists across Turbopack module contexts, where each compilation gets a separate `globalThis` scope but shares the same Node.js process. The TypeScript language service in the worker uses a simpler `globalThis` singleton since worker threads have a single module context.
+The worker manager uses a `Symbol.for()` key on the `process` object to ensure the singleton persists across Turbopack module contexts, where each compilation gets a separate `globalThis` scope but shares the same Node.js process.
 
 ### Socket-Based IPC
 
 For multi-process environments (for example, Next.js with multiple workers):
 
-- First worker acquires a lock and becomes the "server", holding the TypeScript language service
+- First worker acquires a lock and becomes the "server", holding the TypeScript compiler process
 - Other workers connect as "clients" via Unix domain socket (or named pipe on Windows)
-- All workers share a single TypeScript program instance, avoiding redundant memory usage
+- All workers share a single TypeScript compiler process, avoiding redundant memory usage
 - If the server becomes unavailable, clients fall back to local processing
 
 The socket lives in the system temp directory (or the runner's temp directory on GitHub Actions and

@@ -72,9 +72,9 @@ The components rendering each field are configured in `createTypes()`.
 
 ```typescript
 type EnhancedClassTypeMeta = {
+  name: string;
   /** Plain text version of description for markdown generation */
   descriptionText?: string;
-  name: string;
   /** Type parameters (generics) if any */
   typeParameters?: string[];
   /** Markdown description. Rendered using the `components` MDX map configured in `createTypes()`. */
@@ -92,9 +92,9 @@ The components rendering each field are configured in `createTypes()`.
 
 ```typescript
 type EnhancedComponentTypeMeta = {
+  name: string;
   /** Plain text version of description for markdown generation */
   descriptionText?: string;
-  name: string;
   /** Markdown description. Rendered using the `components` MDX map configured in `createTypes()`. */
   description?: React.ReactNode;
   props: Record<string, EnhancedProperty>;
@@ -128,9 +128,9 @@ The components rendering each field are configured in `createTypes()`.
 
 ```typescript
 type EnhancedFunctionTypeMeta = {
+  name: string;
   /** Plain text version of description for markdown generation */
   descriptionText?: string;
-  name: string;
   /** Plain text version of returnValue for markdown generation (when returnValue is string) */
   returnValueText?: string;
   /** Plain text version of returnValueDescription for markdown generation */
@@ -175,9 +175,9 @@ The components rendering each field are configured in `createTypes()`.
 
 ```typescript
 type EnhancedHookTypeMeta = {
+  name: string;
   /** Plain text version of description for markdown generation */
   descriptionText?: string;
-  name: string;
   /** Plain text version of returnValue for markdown generation (when returnValue is string) */
   returnValueText?: string;
   /** Plain text version of returnValueDescription for markdown generation */
@@ -203,10 +203,10 @@ The components rendering each field are configured in `createTypes()`.
 
 ```typescript
 type EnhancedMethod = {
-  descriptionText?: string;
   name: string;
-  isStatic: boolean;
+  descriptionText?: string;
   returnValueDescriptionText?: string;
+  isStatic: boolean;
   /** Markdown description. Rendered using the `components` MDX map configured in `createTypes()`. */
   description?: React.ReactNode;
   parameters: EnhancedParameter[];
@@ -224,18 +224,18 @@ The components rendering each field are configured in `createTypes()`.
 
 ```typescript
 type EnhancedParameter = {
+  /** Parameter name */
+  name: string;
   /** Plain text default value */
   defaultText?: string;
+  /** Whether the parameter is optional */
+  optional?: true;
   /** Plain text version of description for markdown generation */
   descriptionText?: string;
   /** Plain text version of example for markdown generation */
   exampleText?: string;
   /** Plain text version of `@see` references for markdown generation */
   seeText?: string;
-  /** Parameter name */
-  name: string;
-  /** Whether the parameter is optional */
-  optional?: true;
   /** Full type signature. Rendered by the `TypePre` component configured in `createTypes()`. */
   type: React.ReactNode;
   /** Compact type summary. Rendered by the `ShortTypeCode` component configured in `createTypes()`. */
@@ -293,9 +293,9 @@ An enhanced raw type enum member.
 
 ```typescript
 type EnhancedRawEnumMember = {
-  descriptionText?: string;
   name: string;
   value?: string | number;
+  descriptionText?: string;
   /** Markdown description. Rendered using the `components` MDX map configured in `createTypes()`. */
   description?: React.ReactNode;
 };
@@ -308,10 +308,10 @@ The components rendering each field are configured in `createTypes()`.
 
 ```typescript
 type EnhancedRawTypeMeta = {
-  /** Plain text version of description for markdown generation */
-  descriptionText?: string;
   /** Display name for this type (may include dots like "Component.Root.State") */
   name: string;
+  /** Plain text version of description for markdown generation */
+  descriptionText?: string;
   /**
    * For re-exports, information about the component this type re-exports from.
    * When set, indicates this should be rendered as a link to the component.

@@ -1,5 +1,4 @@
 import path from 'node:path';
-import * as ts from '../../ts';
 import { describe, expect, it } from 'vitest';
 import { createProgram, loadConfig, parseFromProgram } from '../../index';
 import type { ParserOptions } from '../../index';

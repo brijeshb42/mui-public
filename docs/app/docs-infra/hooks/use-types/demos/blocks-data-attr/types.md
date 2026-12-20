@@ -143,9 +143,9 @@ type InputType =
 
 ## Export Groups
 
+- `Default`: `InputType`, `ComponentPartState`, `ComponentPartProps`, `ComponentRootState`, `ComponentRootChangeEventDetails`, `ComponentRootProps`, `ComponentRootDataAttributes`, `ComponentPartDataAttributes`
 - `Component.Root`: `Component.Root`, `Component.Root.State`, `Component.Root.Props`, `Component.Root.ChangeEventDetails`
 - `Component.Part`: `Component.Part`, `Component.Part.State`, `Component.Part.Props`
-- `Default`: `ComponentRootDataAttributes`, `ComponentPartDataAttributes`, `ComponentRootState`, `ComponentRootChangeEventDetails`, `ComponentRootProps`, `ComponentPartState`, `ComponentPartProps`, `InputType`
 
 ## Canonical Types
 

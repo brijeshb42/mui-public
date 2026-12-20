@@ -1,5 +1,5 @@
-import type * as ts from '../ts';
 import { expect, it } from 'vitest';
+import type * as ts from '../ts';
 import { resolveExportDescriptors } from './exportDescriptors';
 import { createInMemoryProgram } from '../../test/support/inMemoryProgram';
 import { createTestParserContext } from '../../test/support/parserContext';

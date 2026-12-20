@@ -1,6 +1,7 @@
-import ts from 'typescript';
 import { EnumMember, EnumNode, ExportNode, TypeName } from '@mui/internal-typescript-api-extractor';
 import type * as tae from '@mui/internal-typescript-api-extractor';
+import * as ts from './ts';
+import { getDeclarations } from './symbolDeclarations';
 import { formatPropertyComment } from './formatType';
 import { isComponentType, isEnumType } from './typeGuards';
 
@@ -28,7 +29,7 @@ export interface ConstantGroupTarget {
 /** The constant groups holding one component's tables. */
 export type ComponentConstantGroups = Partial<Record<ConstantGroupKind, tae.EnumNode>>;
 
-function resolveAlias(symbol: ts.Symbol, checker: ts.TypeChecker): ts.Symbol {
+function resolveAlias(symbol: ts.Symbol, checker: ts.Checker): ts.Symbol {
   // eslint-disable-next-line no-bitwise -- TypeScript symbol flags are a bitmask
   return symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
 }
@@ -39,11 +40,8 @@ type ConstantValue = string | number;
 /**
  * Reads the value of a `const` holding a string or number literal.
  */
-function readLiteralConstant(
-  symbol: ts.Symbol,
-  checker: ts.TypeChecker,
-): ConstantValue | undefined {
-  const declaration = symbol.valueDeclaration;
+function readLiteralConstant(symbol: ts.Symbol, checker: ts.Checker): ConstantValue | undefined {
+  const declaration = symbol.valueDeclaration?.resolve();
   if (
     !declaration ||
     !ts.isVariableDeclaration(declaration) ||
@@ -54,7 +52,7 @@ function readLiteralConstant(
   }
 
   const type = checker.getTypeOfSymbol(symbol);
-  return type.isStringLiteral() || type.isNumberLiteral() ? type.value : undefined;
+  return type.isStringLiteralType() || type.isNumberLiteralType() ? type.value : undefined;
 }
 
 /**
@@ -64,7 +62,7 @@ function readLiteralConstant(
  */
 function readConstantModule(
   moduleSymbol: ts.Symbol,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): Map<string, ConstantValue> | undefined {
   const values = new Map<string, ConstantValue>();
   const members = checker
@@ -102,13 +100,13 @@ export function findConstantNamespaces(
 ): Map<string, Map<string, ConstantValue>> {
   const namespaces = new Map<string, Map<string, ConstantValue>>();
   const sourceFile = program.getSourceFile(entrypoint);
-  const checker = program.getTypeChecker();
+  const checker = program.getProject().checker;
   const entrypointSymbol = sourceFile && checker.getSymbolAtLocation(sourceFile);
   const visited = new Set<ts.Symbol>();
 
   const visit = (moduleSymbol: ts.Symbol, prefix: string) => {
     for (const exportSymbol of checker.getExportsOfModule(moduleSymbol)) {
-      if (exportSymbol.declarations?.some(ts.isNamespaceExport)) {
+      if (getDeclarations(exportSymbol).some(ts.isNamespaceExport)) {
         const target = checker.getAliasedSymbol(exportSymbol);
         const path = `${prefix}${exportSymbol.name}`;
         const values = readConstantModule(target, checker);

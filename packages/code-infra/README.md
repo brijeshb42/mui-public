@@ -123,8 +123,8 @@ error minification when configured, display names, React
 pure annotations, prop-types removal and clsx optimization, plus the React compiler with
 `--enableReactCompiler`. Babel helpers, and the helpers Oxc's lowering needs, are imported from the
 `@babel/runtime` version the package depends on; the build fails when the output imports them
-without that dependency. Declarations come from tsdown's `dts` with the workspace TypeScript 7 `tsc`
-and the package's `tsconfig.build.json` (`--no-buildTypes` skips them); hand-written `.d.ts` files
+without that dependency. Declarations come from tsdown's `dts` with the workspace `typescript` (7.1 or
+later) and the package's `tsconfig.build.json` (`--no-buildTypes` skips them); hand-written `.d.ts` files
 need explicit exports. The output keeps `export * as` and `import * as` namespaces, which Rolldown
 turns into `<name>_exports` objects in unbundled builds. A namespace stays an object when Rolldown
 inlines its constants into it, when the module reads it itself, or, in JavaScript, when it is

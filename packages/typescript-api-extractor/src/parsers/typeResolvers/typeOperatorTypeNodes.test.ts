@@ -1,5 +1,5 @@
-import * as ts from '../../ts';
 import { expect, it } from 'vitest';
+import * as ts from '../../ts';
 import { parseFromProgram } from '../../index';
 import { createInMemoryProgram } from '../../../test/support/inMemoryProgram';
 import { getPreservableKeyofTypeNode } from './typeOperatorTypeNodes';

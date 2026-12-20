@@ -1,6 +1,6 @@
 import path from 'node:path';
-import type * as ts from '../../ts';
 import { expect, it } from 'vitest';
+import type * as ts from '../../ts';
 import { parseFromProgram } from '../../index';
 import type { ParserWarning } from '../../index';
 import { createInMemoryProgram } from '../../../test/support/inMemoryProgram';

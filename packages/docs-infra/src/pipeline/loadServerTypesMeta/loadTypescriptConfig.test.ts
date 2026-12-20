@@ -2,7 +2,7 @@ import { describe, it, expect, onTestFinished, vi } from 'vitest';
 import { mkdtemp, mkdir, realpath, writeFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import ts from 'typescript';
+import * as ts from './ts';
 import { createOptimizedProgram } from './createOptimizedProgram';
 import { loadTypescriptConfig } from './loadTypescriptConfig';
 
@@ -174,12 +174,12 @@ describe('loadTypescriptConfig', () => {
     const configPath = path.join(dir, 'tsconfig.json');
     expect((await loadTypescriptConfig(configPath)).options.strict).toBe(true);
 
-    await writeFile(
-      path.join(dir, 'tsconfig.base.json'),
-      JSON.stringify({ compilerOptions: { strict: false } }),
-    );
-
+    // The write is repeated: a file watcher misses a change made right after it starts.
     await vi.waitFor(async () => {
+      await writeFile(
+        path.join(dir, 'tsconfig.base.json'),
+        JSON.stringify({ compilerOptions: { strict: false } }),
+      );
       expect((await loadTypescriptConfig(configPath)).options.strict).toBe(false);
     });
   });
@@ -197,12 +197,12 @@ describe('loadTypescriptConfig', () => {
 
     const program = createOptimizedProgram(projectPath, config.options, [entrypoint]);
 
-    const checker = program.getTypeChecker();
+    const checker = program.getProject().checker;
     const moduleSymbol = checker.getSymbolAtLocation(program.getSourceFile(entrypoint)!)!;
     const buttonProps = checker.getExportsOfModule(moduleSymbol)[0];
-    const declarations = checker.getAliasedSymbol(buttonProps).declarations ?? [];
-    expect(declarations.map((declaration) => declaration.getSourceFile().fileName)).toEqual([
-      path.join(dir, 'lib/Button.ts'),
-    ]);
+    const { declarations } = checker.getAliasedSymbol(buttonProps);
+    expect(
+      declarations.map((declaration) => declaration.resolve()?.getSourceFile().fileName),
+    ).toEqual([path.join(dir, 'lib/Button.ts')]);
   });
 });

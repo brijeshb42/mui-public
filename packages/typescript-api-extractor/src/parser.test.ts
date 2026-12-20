@@ -1,6 +1,6 @@
-import * as ts from './ts';
 import { afterEach, expect, expectTypeOf, it, vi } from 'vitest';
-import { parseFile, parseFromProgram, TypeOperatorNode } from './index';
+import * as ts from './ts';
+import { disposeProgram, parseFile, parseFromProgram, TypeOperatorNode } from './index';
 import type {
   ModuleNode,
   ParserOptions,
@@ -553,5 +553,18 @@ it('reports missing default export symbols through onWarning', () => {
   });
   expect(warnings[0]!.message).toBe(
     `Type extraction warning: Could not find the symbol of default export "1" at "${filePath}:1:16". Skipping this export.`,
+  );
+});
+
+it('rejects a program after it is disposed', () => {
+  const filePath = '/virtual/disposed.ts';
+  const program = createInMemoryProgram(filePath, 'export const value = 1;');
+  expect(parseFromProgram(filePath, program).exports.map((node) => node.name)).toEqual(['value']);
+
+  disposeProgram(program);
+
+  expect(() => parseFromProgram(filePath, program)).toThrow();
+  expect(() => disposeProgram(program)).toThrow(
+    'The program was not created by `createProgram`, or is already disposed.',
   );
 });

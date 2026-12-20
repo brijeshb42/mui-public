@@ -1,26 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { extractJSDocText, isJSDocNodeArray } from './extractJSDocText';
+import { renderJSDocLinks } from './extractJSDocText';
 
-/** A plain-text JSDoc node. */
-function text(value: string) {
-  return { pos: 0, end: 0, kind: 0, text: value };
-}
-
-/** A `{@link symbol}` JSDoc node. */
-function link(symbol: string) {
-  return { pos: 0, end: 0, kind: 325, name: { escapedText: symbol } };
-}
-
-describe('extractJSDocText', () => {
-  it('concatenates plain-text nodes verbatim', () => {
-    expect(extractJSDocText([text('routes via '), text('one component')])).toBe(
-      'routes via one component',
-    );
+describe('renderJSDocLinks', () => {
+  it('leaves text without references verbatim', () => {
+    expect(renderJSDocLinks('routes via one component')).toBe('routes via one component');
   });
 
   it('links a {@link} reference when the symbol is documented on the page', () => {
     const documented = new Set(['resolveChunkRender']);
-    expect(extractJSDocText([text('routes via '), link('resolveChunkRender')], documented)).toBe(
+    expect(renderJSDocLinks('routes via {@link resolveChunkRender}', documented)).toBe(
       'routes via [`resolveChunkRender`](#resolvechunkrender)',
     );
   });
@@ -29,7 +17,7 @@ describe('extractJSDocText', () => {
     // `buildChunkRenderInputs` is an internal helper with no heading on the page,
     // so linking it would produce a dangling `#anchor`.
     const documented = new Set(['resolveChunkRender']);
-    expect(extractJSDocText([text('evaluates '), link('buildChunkRenderInputs')], documented)).toBe(
+    expect(renderJSDocLinks('evaluates {@link buildChunkRenderInputs}', documented)).toBe(
       'evaluates `buildChunkRenderInputs`',
     );
   });
@@ -37,26 +25,29 @@ describe('extractJSDocText', () => {
   it('mixes linked and code-span references within one description', () => {
     const documented = new Set(['resolveChunkRender']);
     expect(
-      extractJSDocText(
-        [link('resolveChunkRender'), text(' wraps '), link('CodeHighlighterChunk')],
-        documented,
-      ),
+      renderJSDocLinks('{@link resolveChunkRender} wraps {@link CodeHighlighterChunk}', documented),
     ).toBe('[`resolveChunkRender`](#resolvechunkrender) wraps `CodeHighlighterChunk`');
   });
 
   it('links every reference when no documented-name set is provided (legacy behavior)', () => {
-    expect(extractJSDocText([link('AnySymbol')])).toBe('[`AnySymbol`](#anysymbol)');
-  });
-});
-
-describe('isJSDocNodeArray', () => {
-  it('detects arrays of typescript-api-extractor JSDoc nodes', () => {
-    expect(isJSDocNodeArray([text('hello')])).toBe(true);
+    expect(renderJSDocLinks('{@link AnySymbol}')).toBe('[`AnySymbol`](#anysymbol)');
   });
 
-  it('rejects empty arrays and plain values', () => {
-    expect(isJSDocNodeArray([])).toBe(false);
-    expect(isJSDocNodeArray(['plain string'])).toBe(false);
-    expect(isJSDocNodeArray([{ foo: 'bar' }])).toBe(false);
+  it('renders a member reference as a code span', () => {
+    expect(renderJSDocLinks('forwarded to {@link LoadFileOptions.urlPrefix}.')).toBe(
+      'forwarded to `LoadFileOptions.urlPrefix`.',
+    );
+  });
+
+  it('renders a labelled reference as its label', () => {
+    expect(
+      renderJSDocLinks('see {@link useStream | the stream hook} and {@link useCode the code hook}'),
+    ).toBe('see the stream hook and the code hook');
+  });
+
+  it('leaves a URL reference for the @see formatter', () => {
+    expect(renderJSDocLinks('{@link http://external.example/path|External Docs}')).toBe(
+      '{@link http://external.example/path|External Docs}',
+    );
   });
 });

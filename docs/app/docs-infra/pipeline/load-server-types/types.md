@@ -84,9 +84,9 @@ type HighlightedClassTypeMeta = {
   constructorParameters: HighlightedParameter[];
   properties: Record<string, HighlightedClassProperty>;
   methods: Record<string, HighlightedMethod>;
+  name: string;
   /** Plain text version of description for markdown generation */
   descriptionText?: string;
-  name: string;
   /** Type parameters (generics) if any */
   typeParameters?: string[];
 };
@@ -99,10 +99,10 @@ Highlighted component type metadata with highlighted types.
 ```typescript
 type HighlightedComponentTypeMeta = {
   props: Record<string, HighlightedProperty>;
+  name: string;
   description?: HastRoot;
   /** Plain text version of description for markdown generation */
   descriptionText?: string;
-  name: string;
   dataAttributes: Record<string, FormattedEnumMember>;
   cssVariables: Record<string, FormattedEnumMember>;
 };
@@ -116,9 +116,9 @@ Highlighted enum member with syntax-highlighted HAST fields.
 type HighlightedEnumMemberMeta = {
   /** Description with syntax highlighting as HAST */
   description?: HastField;
-  descriptionText?: string;
   name: string;
   value?: string | number;
+  descriptionText?: string;
 };
 ```
 
@@ -140,14 +140,14 @@ type HighlightedFunctionTypeMeta = {
   expandedProperties?: Record<string, HighlightedProperty>;
   /** Type name of the expanded properties, when they came from a named type reference */
   expandedTypeName?: string;
+  name: string;
   description?: HastRoot;
   /** Plain text version of description for markdown generation */
   descriptionText?: string;
-  name: string;
-  /** Plain text version of returnValueDescription for markdown generation */
-  returnValueDescriptionText?: string;
   /** Plain text version of returnValue for markdown generation (when returnValue is string) */
   returnValueText?: string;
+  /** Plain text version of returnValueDescription for markdown generation */
+  returnValueDescriptionText?: string;
 };
 ```
 
@@ -169,14 +169,14 @@ type HighlightedHookTypeMeta = {
   expandedProperties?: Record<string, HighlightedProperty>;
   /** Type name of the expanded properties, when they came from a named type reference */
   expandedTypeName?: string;
+  name: string;
   description?: HastRoot;
   /** Plain text version of description for markdown generation */
   descriptionText?: string;
-  name: string;
-  /** Plain text version of returnValueDescription for markdown generation */
-  returnValueDescriptionText?: string;
   /** Plain text version of returnValue for markdown generation (when returnValue is string) */
   returnValueText?: string;
+  /** Plain text version of returnValueDescription for markdown generation */
+  returnValueDescriptionText?: string;
 };
 ```
 
@@ -191,8 +191,8 @@ type HighlightedMethod = {
   parameters: HighlightedParameter[];
   returnValue: HastField;
   returnValueDescription?: HastField;
-  descriptionText?: string;
   name: string;
+  descriptionText?: string;
   returnValueDescriptionText?: string;
   isStatic: boolean;
 };
@@ -218,18 +218,18 @@ type HighlightedParameter = {
   default?: HastField;
   /** Detailed type with expanded type references as HAST */
   detailedType?: HastField;
+  /** Parameter name */
+  name: string;
   /** Plain text default value */
   defaultText?: string;
+  /** Whether the parameter is optional */
+  optional?: true;
   /** Plain text version of description for markdown generation */
   descriptionText?: string;
   /** Plain text version of example for markdown generation */
   exampleText?: string;
   /** Plain text version of `@see` references for markdown generation */
   seeText?: string;
-  /** Parameter name */
-  name: string;
-  /** Whether the parameter is optional */
-  optional?: true;
 };
 ```
 
@@ -285,10 +285,10 @@ type HighlightedRawTypeMeta = {
    * Property paths use dot-notation for nested objects (e.g., `appearance.theme`).
    */
   properties?: Record<string, HighlightedProperty>;
-  /** Plain text version of description for markdown generation */
-  descriptionText?: string;
   /** Display name for this type (may include dots like "Component.Root.State") */
   name: string;
+  /** Plain text version of description for markdown generation */
+  descriptionText?: string;
   /**
    * For re-exports, information about the component this type re-exports from.
    * When set, indicates this should be rendered as a link to the component.

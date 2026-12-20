@@ -32,7 +32,7 @@ type ReturnValue = LoadSource;
 
 ### IsomorphicImports
 
-Imports record passed to .
+Imports record passed to `LoadIsomorphicCodeSourceOptions.resolveImports`.
 
 Mirrors the shape produced by `parseImportsAndComments` once names have been
 flattened, so resolvers can look up each import by its source path.

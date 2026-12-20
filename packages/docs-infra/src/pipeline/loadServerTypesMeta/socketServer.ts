@@ -1,8 +1,8 @@
 /**
- * Socket server for the first TypeScript language service worker
+ * Socket server for the first TypeScript compiler worker
  *
  * The first worker to start creates a socket server that other workers can connect to.
- * This allows sharing a single TypeScript language service across all Next.js worker processes.
+ * This allows sharing a single TypeScript compiler process across all Next.js worker processes.
  *
  * On Unix systems, this uses Unix domain sockets.
  * On Windows, this uses named pipes (which Node.js net module supports transparently).
@@ -54,8 +54,8 @@ export class SocketServer {
 
   /**
    * Request queue to serialize processTypes calls.
-   * The TypeScript language service is a singleton that uses setRootFiles()
-   * on each call — concurrent requests would thrash the program cache.
+   * Calls into the TypeScript compiler block the thread, so concurrent requests
+   * would only interleave their program creation.
    */
   private requestQueue: Promise<void> = Promise.resolve();
 
@@ -169,7 +169,7 @@ export class SocketServer {
   /**
    * Handle incoming message from client.
    * Requests are serialized through a queue to prevent concurrent processTypes
-   * calls from thrashing the singleton TypeScript language service.
+   * calls from interleaving in the TypeScript compiler process.
    */
   private handleMessage(socket: Socket, message: ServerMessage): void {
     if (message.type === 'process-types' && message.data) {

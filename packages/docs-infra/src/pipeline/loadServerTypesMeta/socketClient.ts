@@ -1,5 +1,5 @@
 /**
- * Socket client for communicating with the TypeScript language service worker
+ * Socket client for communicating with the TypeScript compiler worker
  *
  * When a worker starts, it checks if another worker is already running via a socket.
  * If so, it forwards requests to that worker instead of processing them locally.

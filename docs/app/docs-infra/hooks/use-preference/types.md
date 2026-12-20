@@ -44,5 +44,5 @@ type PreferencesContext = { prefix?: string };
 
 ## Export Groups
 
-- `usePreference`: `usePreference`, `usePreferences`, `PreferencesContext`
-- `usePreferences`: `usePreference`, `usePreferences`, `PreferencesContext`
+- `usePreference`: `PreferencesContext`, `usePreferences`, `usePreference`
+- `usePreferences`: `PreferencesContext`, `usePreferences`, `usePreference`

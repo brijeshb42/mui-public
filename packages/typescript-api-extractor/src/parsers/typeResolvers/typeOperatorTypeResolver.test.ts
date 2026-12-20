@@ -1,6 +1,6 @@
 import path from 'node:path';
-import * as ts from '../../ts';
 import { expect, it } from 'vitest';
+import * as ts from '../../ts';
 import { parseFromProgram } from '../../index';
 import type { ParserWarning } from '../../index';
 import type { FunctionNode, TypeOperatorNode } from '../../models';

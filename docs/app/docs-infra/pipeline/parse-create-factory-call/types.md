@@ -89,7 +89,7 @@ type ParsedCreateFactory = {
   argumentsEndIndex: number;
   structuredUrl: string;
   structuredVariants:
-    string | (string | any[] | Record<string, any>)[] | Record<string, string> | undefined;
+    string | (string | Record<string, any> | any[])[] | Record<string, string> | undefined;
   structuredOptions?: Record<string, any>;
   hasGenerics: boolean;
   structuredGenerics?: Record<string, any>;
@@ -106,7 +106,7 @@ Parse options for create\* factory call parsing
 type ParseOptions = {
   /**
    * Only extract metadata (url + options), skipping variant-import resolution.
-   * Treats the call as `create*(url, options?)`. Implies .
+   * Treats the call as `create*(url, options?)`. Implies `ParseOptions.noVariants`.
    */
   metadataOnly?: boolean;
   /**

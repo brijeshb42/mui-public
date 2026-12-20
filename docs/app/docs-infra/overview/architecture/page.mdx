@@ -122,7 +122,7 @@ types.ts (createTypes call)
          │
          ▼ [loadServerTypes with sync: true]
          │
-         ▼ [Worker Thread - preserves TS language service cache]
+         ▼ [Worker Thread - holds the TS compiler process]
          │
     ┌──────────┐
     │typescript│  Parse TypeScript AST
@@ -324,7 +324,7 @@ See [Built Factories](../../patterns/built-factories/page.mdx) for details.
 
 ## Worker Thread Architecture
 
-Type processing uses a singleton worker thread to preserve the TypeScript language service cache:
+Type processing uses a singleton worker thread to hold the TypeScript compiler process:
 
 ```ascii
 ┌─────────────────────────────────────────────────────────────┐
@@ -335,8 +335,8 @@ Type processing uses a singleton worker thread to preserve the TypeScript langua
 │  Loader 3 ──┘         │                   │                 │
 │                       │                   │                 │
 │                       │          ┌────────────────┐         │
-│                       │          │ TS Language    │         │
-│                       │          │ Service Cache  │         │
+│                       │          │ TS Compiler    │         │
+│                       │          │ Process        │         │
 │                       │          └────────────────┘         │
 │                       │                                     │
 │              Request/Response via postMessage               │
@@ -345,9 +345,9 @@ Type processing uses a singleton worker thread to preserve the TypeScript langua
 
 **Why a worker?**
 
-- TypeScript's language service maintains a cache of parsed files
-- Creating a new program for each loader call is expensive
-- A persistent worker preserves the cache across all loader invocations
+- The TypeScript compiler runs in its own process, which takes time to start
+- Calls into the compiler block the thread that makes them
+- A persistent worker keeps one compiler process for all loader invocations
 - Uses `Symbol.for()` on `process` to ensure singleton across Turbopack contexts
 
 See [workerManager.ts](https://github.com/mui/mui-public/blob/master/packages/docs-infra/src/pipeline/syncTypes/workerManager.ts) for implementation.
@@ -403,7 +403,7 @@ See [workerManager.ts](https://github.com/mui/mui-public/blob/master/packages/do
 | Search index creation     | Runtime (once) | 50-100ms         |
 | Search query              | Runtime        | under 10ms       |
 
-The worker thread architecture makes TypeScript parsing ~10x faster after the first file by preserving the language service cache.
+The worker thread architecture keeps one TypeScript compiler process running for every file.
 
 ## Related Documentation
 

@@ -473,15 +473,15 @@ type UseCoordinatedOptions<TValue, TPreload> = {
    * synchronous render path rather than throwing.
    */
   onCommit?: (target: TValue, preloaded?: TPreload) => void;
-  /** See . */
+  /** See `AnnounceOptions.minWaitMs`. */
   minWaitMs?: number;
-  /** See . */
+  /** See `AnnounceOptions.multiPeerExtraMinWaitMs`. */
   multiPeerExtraMinWaitMs?: number;
-  /** See . */
+  /** See `AnnounceOptions.lazyMinWaitMs`. */
   lazyMinWaitMs?: number;
-  /** See . */
+  /** See `AnnounceOptions.gracePeriodMs`. */
   gracePeriodMs?: number;
-  /** See . */
+  /** See `AnnounceOptions.ultimateTimeoutMs`. */
   ultimateTimeoutMs?: number;
   /**
    * Controls whether `isCoordinating` flips *during* the preload

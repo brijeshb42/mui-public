@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import ts from 'typescript';
+import * as ts from './ts';
 import { processTypes } from './processTypes';
 import type { VariantResult } from './processTypes';
 import { matchConstantGroups } from './constantGroups';

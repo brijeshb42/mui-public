@@ -52,14 +52,14 @@ directly instead of this component.
 
 | Prop         | Type                                           | Default | Description                                                                                                                                                                                                                                                                                                                                                            |
 | :----------- | :--------------------------------------------- | :------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| awaitContent | `boolean`                                      | -       | Hold the swap until the content reports it has loaded, mounting the content&#xA;behind the fallback so a code-split (for example, `LazyContent`) content can load in&#xA;the background and reveal only once its chunk has arrived. See&#xA;.                                                                                                                          |
+| awaitContent | `boolean`                                      | -       | Hold the swap until the content reports it has loaded, mounting the content&#xA;behind the fallback so a code-split (for example, `LazyContent`) content can load in&#xA;the background and reveal only once its chunk has arrived. See&#xA;`UseCoordinatedSwapOptions.awaitContent`.                                                                                  |
 | content\*    | `React.ReactNode`                              | -       | Full content, shown after the swap. Pre-rendered on the server.                                                                                                                                                                                                                                                                                                        |
 | data         | `Record<string, unknown>`                      | -       | Arbitrary parent->fallback data exposed to the fallback subtree.                                                                                                                                                                                                                                                                                                       |
 | defer        | `boolean`                                      | -       | Hold the swap while real async work is in flight even though `ready`.                                                                                                                                                                                                                                                                                                  |
 | fallback     | `React.ReactNode`                              | -       | Loading placeholder; force-mounted once so its hoist hook runs.                                                                                                                                                                                                                                                                                                        |
 | gate         | `SettleGate`                                   | -       | Settle gate to register this swap with. When omitted, the ambient gate from&#xA;a surrounding coordinator (for example, the `useStream` controller, via&#xA;[`CoordinatedGateContext`](#coordinatedgatecontext)) is used instead. The page-global gate is&#xA;always registered on top of either, so a page-wide coordinated commit waits&#xA;for the swap regardless. |
-| holdGate     | `boolean`                                      | -       | Hold the settle gate open without re-showing the fallback (content stays&#xA;rendered). See .                                                                                                                                                                                                                                                                          |
-| preload      | `((hoisted: Record<string, unknown>) => void)` | -       | Speculative preload hook. See :&#xA;fired with the hoisted data so the consumer can start dynamic imports of&#xA;helpers in parallel with loading the full content.                                                                                                                                                                                                    |
+| holdGate     | `boolean`                                      | -       | Hold the settle gate open without re-showing the fallback (content stays&#xA;rendered). See `UseCoordinatedSwapOptions.holdGate`.                                                                                                                                                                                                                                      |
+| preload      | `((hoisted: Record<string, unknown>) => void)` | -       | Speculative preload hook. See `UseCoordinatedSwapOptions.preload`:&#xA;fired with the hoisted data so the consumer can start dynamic imports of&#xA;helpers in parallel with loading the full content.                                                                                                                                                                 |
 | ready\*      | `boolean`                                      | -       | Whether the content's data is ready to display.                                                                                                                                                                                                                                                                                                                        |
 | requireHoist | `boolean`                                      | -       | Hold the swap until the fallback hoists at least once.                                                                                                                                                                                                                                                                                                                 |
 | skipFallback | `boolean`                                      | -       | Skip the fallback entirely.                                                                                                                                                                                                                                                                                                                                            |
@@ -578,7 +578,7 @@ type CoordinatedLazyProps = {
   defer?: boolean;
   /**
    * Hold the settle gate open without re-showing the fallback (content stays
-   * rendered). See .
+   * rendered). See `UseCoordinatedSwapOptions.holdGate`.
    */
   holdGate?: boolean;
   /** Skip the fallback entirely. */
@@ -589,7 +589,7 @@ type CoordinatedLazyProps = {
    * Hold the swap until the content reports it has loaded, mounting the content
    * behind the fallback so a code-split (for example, `LazyContent`) content can load in
    * the background and reveal only once its chunk has arrived. See
-   * .
+   * `UseCoordinatedSwapOptions.awaitContent`.
    */
   awaitContent?: boolean;
   /**
@@ -603,7 +603,7 @@ type CoordinatedLazyProps = {
   /** Arbitrary parent->fallback data exposed to the fallback subtree. */
   data?: Record<string, unknown>;
   /**
-   * Speculative preload hook. See :
+   * Speculative preload hook. See `UseCoordinatedSwapOptions.preload`:
    * fired with the hoisted data so the consumer can start dynamic imports of
    * helpers in parallel with loading the full content.
    */
@@ -760,7 +760,7 @@ Result of [`useCoordinatedFallback`](#usecoordinatedfallback).
 
 ```typescript
 type UseCoordinatedFallbackResult = {
-  /** Parent->fallback data provided via . */
+  /** Parent->fallback data provided via `CoordinatedFallbackContextValue.data`. */
   data?: Record<string, unknown>;
   /** Whether this fallback's `CoordinatedLazy` is nested inside an outer, still-loading one. */
   isNested: boolean;

@@ -1,4 +1,3 @@
-import ts from 'typescript';
 import {
   CallSignature,
   Documentation,
@@ -12,6 +11,8 @@ import {
   UnionNode,
 } from '@mui/internal-typescript-api-extractor';
 import type { AnyType, ComponentNode, ExportNode } from '@mui/internal-typescript-api-extractor';
+import * as ts from './ts';
+import { getDeclarations, getPrimaryDeclaration } from './symbolDeclarations';
 import { isComponentType, isObjectType } from './typeGuards';
 
 /**
@@ -76,7 +77,7 @@ export function augmentComponentsWithInheritedProps(
     return;
   }
 
-  const checker = program.getTypeChecker();
+  const checker = program.getProject().checker;
   const moduleSymbol = checker.getSymbolAtLocation(sourceFile);
   if (!moduleSymbol) {
     return;
@@ -167,7 +168,7 @@ function augmentPropsTypeExports(
  * e.g. `Menu.Root`).
  */
 function collectExportSymbols(
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   moduleSymbol: ts.Symbol,
   namespaces: string[],
   result: Map<string, ts.Symbol>,
@@ -183,7 +184,7 @@ function collectExportSymbols(
     result.set(name, exportSymbol);
 
     // Recurse into `export * as Namespace from '...'` re-exports.
-    const declaration = exportSymbol.declarations?.[0];
+    const [declaration] = getDeclarations(exportSymbol);
     if (declaration && ts.isNamespaceExport(declaration)) {
       const aliased = checker.getAliasedSymbol(exportSymbol);
       if (aliased) {
@@ -196,16 +197,16 @@ function collectExportSymbols(
 /**
  * Resolves the props type of a component export from its first call signature.
  */
-function getComponentPropsType(checker: ts.TypeChecker, symbol: ts.Symbol): ts.Type | undefined {
+function getComponentPropsType(checker: ts.Checker, symbol: ts.Symbol): ts.Type | undefined {
   // eslint-disable-next-line no-bitwise
   const isAlias = (symbol.flags & ts.SymbolFlags.Alias) !== 0;
   const resolvedSymbol = isAlias ? checker.getAliasedSymbol(symbol) : symbol;
   const componentType = checker.getTypeOfSymbol(resolvedSymbol);
 
   for (const signature of componentType.getCallSignatures()) {
-    const propsParameter = signature.parameters[0];
-    const declaration = propsParameter?.valueDeclaration ?? propsParameter?.declarations?.[0];
-    if (declaration) {
+    const propsParameter = signature.getParameters()[0];
+    const declaration = getPrimaryDeclaration(propsParameter);
+    if (propsParameter && declaration) {
       return checker.getTypeOfSymbolAtLocation(propsParameter, declaration);
     }
   }
@@ -225,7 +226,7 @@ function isInheritedExternalProp(
   propName: string,
   config: Map<string, ResolvedConfigEntry>,
 ): boolean {
-  const declarations = propSymbol.declarations ?? [];
+  const declarations = getDeclarations(propSymbol);
   if (declarations.length === 0) {
     return false;
   }
@@ -240,7 +241,8 @@ function isInheritedExternalProp(
       (node): node is ts.TypeAliasDeclaration | ts.InterfaceDeclaration =>
         ts.isTypeAliasDeclaration(node) || ts.isInterfaceDeclaration(node),
     );
-    const entry = owner && config.get(owner.name.text);
+    const entry =
+      owner && config.get((owner as ts.TypeAliasDeclaration | ts.InterfaceDeclaration).name.text);
     if (!entry || !entry.props.includes(propName)) {
       return false;
     }
@@ -272,16 +274,16 @@ function getPackageName(fileName: string): string | undefined {
 
 function createPropNode(
   propSymbol: ts.Symbol,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   exportNames: readonly string[],
 ): PropertyNode | undefined {
-  const declaration = propSymbol.valueDeclaration ?? propSymbol.declarations?.[0];
+  const declaration = getPrimaryDeclaration(propSymbol);
   if (!declaration) {
     return undefined;
   }
 
   const propType = checker.getTypeOfSymbolAtLocation(propSymbol, declaration);
-  const description = ts.displayPartsToString(propSymbol.getDocumentationComment(checker));
+  const description = propSymbol.getDocumentationComment(checker);
   // eslint-disable-next-line no-bitwise
   const optional = (propSymbol.flags & ts.SymbolFlags.Optional) !== 0;
 
@@ -301,7 +303,7 @@ function createPropNode(
  */
 function convertType(
   type: ts.Type,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   exportNames: readonly string[],
   depth: number,
 ): AnyType {
@@ -319,10 +321,10 @@ function convertType(
     return new LiteralNode(checker.typeToString(type));
   }
 
-  if (type.isUnion()) {
+  if (type.isUnionType()) {
     return new UnionNode(
       undefined,
-      type.types.map((member) => convertType(member, checker, exportNames, depth + 1)),
+      type.getTypes().map((member) => convertType(member, checker, exportNames, depth + 1)),
     );
   }
 
@@ -344,18 +346,18 @@ function convertType(
 
 function convertSignature(
   signature: ts.Signature,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   exportNames: readonly string[],
   depth: number,
 ): CallSignature {
-  const parameters = signature.parameters.map((parameter) => {
-    const declaration = parameter.valueDeclaration ?? parameter.declarations?.[0];
+  const parameters = signature.getParameters().map((parameter) => {
+    const declaration = getPrimaryDeclaration(parameter);
     const parameterType = declaration
       ? checker.getTypeOfSymbolAtLocation(parameter, declaration)
       : checker.getTypeOfSymbol(parameter);
     const optional = Boolean(
       declaration &&
-      ts.isParameter(declaration) &&
+      ts.isParameterDeclaration(declaration) &&
       (declaration.questionToken || declaration.initializer),
     );
     return new Parameter(
@@ -403,7 +405,7 @@ function getNamedTypeReference(
   type: ts.Type,
   exportNames: readonly string[],
 ): TypeName | undefined {
-  const symbol = type.aliasSymbol ?? type.getSymbol();
+  const symbol = type.getAliasSymbol() ?? type.getSymbol();
   const name = symbol?.name;
   if (!symbol || !name || name.startsWith('__')) {
     return undefined;
@@ -412,10 +414,10 @@ function getNamedTypeReference(
   // Collect enclosing namespaces (e.g. `React` for `React.CSSProperties`),
   // stopping at module/source-file symbols whose names are quoted paths.
   const namespaces: string[] = [];
-  let parent = (symbol as { parent?: ts.Symbol }).parent;
+  let parent = symbol.getParent();
   while (parent && /^[A-Za-z_$][\w$]*$/.test(parent.name)) {
     namespaces.unshift(parent.name);
-    parent = (parent as { parent?: ts.Symbol }).parent;
+    parent = parent.getParent();
   }
 
   const flatName = [...namespaces, name].join('');

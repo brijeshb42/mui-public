@@ -33,7 +33,7 @@ type ReturnValue =
       showCollapsedFocus?: boolean;
       initialExpanded?: boolean;
       initialCollapsed?: boolean;
-    }) => React.ReactNode | Promise<React.ReactNode>);
+    }) => Promise<React.ReactNode> | React.ReactNode);
 ```
 
 ### createDemoFactory
@@ -66,7 +66,7 @@ type ReturnValue = (
       showCollapsedFocus?: boolean;
       initialExpanded?: boolean;
       initialCollapsed?: boolean;
-    }) => React.ReactNode | Promise<React.ReactNode>);
+    }) => Promise<React.ReactNode> | React.ReactNode);
 ```
 
 ### createDemoWithVariantsFactory
@@ -99,7 +99,7 @@ type ReturnValue = (
       showCollapsedFocus?: boolean;
       initialExpanded?: boolean;
       initialCollapsed?: boolean;
-    }) => React.ReactNode | Promise<React.ReactNode>);
+    }) => Promise<React.ReactNode> | React.ReactNode);
 ```
 
 ## External Type Links
