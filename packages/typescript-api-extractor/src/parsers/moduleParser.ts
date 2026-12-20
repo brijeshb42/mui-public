@@ -1,5 +1,5 @@
 import path from 'node:path';
-import ts from 'typescript';
+import * as ts from '../ts';
 import type { ExportNode } from '../models';
 import { ModuleNode } from '../models';
 import type { ScopedParserContext } from '../parserContext';

@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import * as ts from '../../ts';
 import type { ScopedParserContext } from '../../parserContext';
 import type { Documentation, AnyType } from '../../models';
 import { ClassNode, ConstructSignature, ClassProperty, ClassMethod } from '../../models';
@@ -17,6 +17,7 @@ import {
   getPropertyTypeNode,
   substituteTypeParameterTypeNode,
 } from './typeOperatorTypeNodes';
+import { getDeclarations, getValueDeclaration } from '../symbolDeclarations';
 
 /**
  * Resolves class constructor types and their instance/static API members.
@@ -67,7 +68,7 @@ function buildClassNodeFromType(
   const isClass = symbol.flags & ts.SymbolFlags.Class;
   if (!isClass) {
     // Double-check via declarations - some class expressions may not have the Class flag
-    const hasClassDeclaration = symbol.declarations?.some(
+    const hasClassDeclaration = getDeclarations(symbol).some(
       (decl) => ts.isClassDeclaration(decl) || ts.isClassExpression(decl),
     );
     if (!hasClassDeclaration) {
@@ -101,7 +102,7 @@ function buildClassNodeFromType(
 
   // Extract type parameters from the class declaration
   let typeParameters: TypeName[] | undefined;
-  const declaration = symbol.declarations?.[0];
+  const declaration = getDeclarations(symbol)[0];
   if (declaration && ts.isClassDeclaration(declaration) && declaration.typeParameters) {
     typeParameters = declaration.typeParameters.map(
       (tp) => new TypeName(tp.name.text, undefined, undefined),
@@ -150,14 +151,14 @@ function extractMembers(
       continue;
     }
 
-    const memberDeclaration = member.valueDeclaration ?? member.declarations?.[0];
+    const memberDeclaration = getValueDeclaration(member) ?? getDeclarations(member)[0];
     if (!memberDeclaration) {
       continue;
     }
 
     // Skip TypeScript private/protected members
     if (ts.canHaveModifiers(memberDeclaration)) {
-      const modifiers = ts.getModifiers(memberDeclaration);
+      const modifiers = memberDeclaration.getModifiers();
       if (
         modifiers?.some(
           (m: ts.Modifier) =>
@@ -173,7 +174,8 @@ function extractMembers(
     // Check if it's a method - must be declared as a method, not just have call signatures
     // (function-typed properties like `foo: () => void` should remain as properties)
     const isMethodDeclaration =
-      ts.isMethodDeclaration(memberDeclaration) || ts.isMethodSignature(memberDeclaration);
+      ts.isMethodDeclaration(memberDeclaration) ||
+      ts.isMethodSignatureDeclaration(memberDeclaration);
 
     const tsCallSignatures = memberType.getCallSignatures();
     if (isMethodDeclaration && tsCallSignatures.length > 0) {
@@ -222,14 +224,14 @@ function extractMembers(
         isReadonly = true;
       } else if (
         memberDeclaration &&
-        ts.isParameter(memberDeclaration) &&
+        ts.isParameterDeclaration(memberDeclaration) &&
         memberDeclaration.modifiers?.some((m) => m.kind === ts.SyntaxKind.ReadonlyKeyword)
       ) {
         // Constructor parameter property with readonly
         isReadonly = true;
       } else if (memberDeclaration && ts.isGetAccessorDeclaration(memberDeclaration)) {
         // Check if there's a corresponding setter
-        const hasSetter = member.declarations?.some((d) => ts.isSetAccessorDeclaration(d));
+        const hasSetter = getDeclarations(member).some((d) => ts.isSetAccessorDeclaration(d));
         if (!hasSetter) {
           isReadonly = true;
         }
@@ -249,18 +251,15 @@ function buildConstructSignature(
 ): ConstructSignature {
   const { checker } = context;
 
-  const parameters = signature.parameters.map((paramSymbol) =>
-    parseParameter(paramSymbol, context, resolveTypeReference),
-  );
+  const parameters = signature
+    .getParameters()
+    .map((paramSymbol) => parseParameter(paramSymbol, context, resolveTypeReference));
 
   // Get documentation from the constructor declaration if available
-  const declaration = signature.getDeclaration();
+  const declaration = signature.declaration?.resolve();
   let documentation: Documentation | undefined;
-  if (declaration && 'symbol' in declaration) {
-    const symbol = declaration.symbol as ts.Symbol | undefined;
-    if (symbol) {
-      documentation = getDocumentationFromSymbol(symbol, checker);
-    }
+  if (declaration) {
+    documentation = getDocumentationFromSymbol(ts.getSymbol(declaration), checker);
   }
 
   return new ConstructSignature(parameters, documentation);

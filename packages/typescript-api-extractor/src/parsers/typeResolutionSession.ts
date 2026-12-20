@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import * as ts from '../ts';
 import { IntrinsicNode } from '../models';
 import type { AnyType } from '../models';
 import type { ScopedParserContext } from '../parserContext';

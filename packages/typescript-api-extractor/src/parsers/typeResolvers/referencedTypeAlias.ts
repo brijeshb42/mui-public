@@ -1,4 +1,5 @@
-import ts from 'typescript';
+import * as ts from '../../ts';
+import { getDeclarations } from '../symbolDeclarations';
 
 /**
  * Returns the entity name that authored reference syntax is written with.
@@ -39,7 +40,7 @@ export function getReferenceEntityName(
  */
 export function resolveImportAlias(
   symbol: ts.Symbol | undefined,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): ts.Symbol | undefined {
   return symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
 }
@@ -53,13 +54,13 @@ export function resolveImportAlias(
  */
 export function getReferencedTypeAliasDeclaration(
   typeNode: ts.TypeNode | undefined,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): ts.TypeAliasDeclaration | undefined {
   const location = getReferenceEntityName(typeNode);
   const targetSymbol = location
     ? resolveImportAlias(checker.getSymbolAtLocation(location), checker)
     : undefined;
-  return targetSymbol?.declarations?.find(ts.isTypeAliasDeclaration);
+  return getDeclarations(targetSymbol).find(ts.isTypeAliasDeclaration);
 }
 
 /**
@@ -74,13 +75,13 @@ export function getReferencedTypeAliasDeclaration(
  */
 export function getReferencedInterfaceOrClassDeclaration(
   typeNode: ts.TypeNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): ts.InterfaceDeclaration | ts.ClassDeclaration | undefined {
   const location = getReferenceEntityName(typeNode);
   const targetSymbol = location
     ? resolveImportAlias(checker.getSymbolAtLocation(location), checker)
     : undefined;
-  return targetSymbol?.declarations?.find(
+  return getDeclarations(targetSymbol).find(
     (declaration): declaration is ts.InterfaceDeclaration | ts.ClassDeclaration =>
       ts.isInterfaceDeclaration(declaration) || ts.isClassDeclaration(declaration),
   );

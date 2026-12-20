@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import * as ts from '../../ts';
 import { expect, it } from 'vitest';
 import { parseFromProgram } from '../../index';
 import { createInMemoryProgram } from '../../../test/support/inMemoryProgram';
@@ -105,7 +105,7 @@ declare function generic<T extends { value: unknown }>(x: T['value']): void;
 type HolderReference = Holder;
 `,
   });
-  const checker = program.getTypeChecker();
+  const checker = program.getProject().checker;
   const sourceFile = program.getSourceFile(filePath)!;
 
   let indexedAccess: ts.IndexedAccessTypeNode | undefined;
@@ -121,7 +121,7 @@ type HolderReference = Holder;
     if (ts.isFunctionDeclaration(node) && node.typeParameters) {
       typeParameter = checker.getSymbolAtLocation(node.typeParameters[0]!.name);
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(sourceFile);
 

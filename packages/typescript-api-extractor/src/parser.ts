@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import * as ts from './ts';
 import type {
   ModuleNode,
   AnyType,
@@ -8,6 +8,7 @@ import type {
 } from './models';
 import { parseModule } from './parsers/moduleParser';
 import { createParserContext } from './parserContextFactory';
+import { createProgram } from './typescriptApi';
 
 // Type operators can occur anywhere AnyType is nested, including alias type
 // arguments. Mirror the complete model graph so literal parser modes expose a
@@ -63,25 +64,25 @@ export type SyntaxOnlyModuleNode = ParserOutput<ModuleNode, 'syntaxOnly'>;
  */
 export function parseFile(
   filePath: string,
-  options: ts.CompilerOptions,
+  options: ts.RawCompilerOptions,
   parserOptions: ParserOptions & { typeOperatorOutput: 'syntaxOnly' },
 ): SyntaxOnlyModuleNode;
 export function parseFile(
   filePath: string,
-  options: ts.CompilerOptions,
+  options: ts.RawCompilerOptions,
   parserOptions?: ParserOptions & { typeOperatorOutput?: 'resolved' },
 ): ResolvedModuleNode;
 export function parseFile(
   filePath: string,
-  options: ts.CompilerOptions,
+  options: ts.RawCompilerOptions,
   parserOptions?: ParserOptions,
 ): ResolvedModuleNode | SyntaxOnlyModuleNode;
 export function parseFile(
   filePath: string,
-  options: ts.CompilerOptions,
+  options: ts.RawCompilerOptions,
   parserOptions?: ParserOptions,
 ): ModuleNode {
-  const program = ts.createProgram([filePath], options);
+  const program = createProgram([filePath], options);
   return parseFromProgram(filePath, program, parserOptions);
 }
 
@@ -113,7 +114,7 @@ export function parseFromProgram(
   program: ts.Program,
   parserOptions?: ParserOptions,
 ): ModuleNode {
-  const checker = program.getTypeChecker();
+  const checker = program.getProject().checker;
   const sourceFile = program.getSourceFile(filePath);
 
   if (!sourceFile) {
@@ -152,13 +153,13 @@ export interface ParserContext {
    */
   onWarning: (warning: ParserWarning) => void;
   /** TypeScript checker used for all semantic queries. */
-  checker: ts.TypeChecker;
+  checker: ts.Checker;
   /** Root source file currently being extracted. */
   sourceFile: ts.SourceFile;
   /** Active internal type IDs used for recursion detection. */
   typeStack: number[];
   /** Compiler options of the owning program. */
-  compilerOptions: ts.CompilerOptions;
+  compilerOptions: ts.RawCompilerOptions;
   /** Active exported-symbol path included in warning metadata. */
   parsedSymbolStack: string[];
   /** Active authored nodes used to locate recoverable warnings. */

@@ -2,6 +2,28 @@
 	"name": "test/fixtures/symbol-double-underscore-name-preservation/input",
 	"exports": [
 		{
+			"name": "__Named",
+			"type": {
+				"kind": "object",
+				"typeName": {
+					"name": "__Named"
+				},
+				"properties": [
+					{
+						"name": "value",
+						"type": {
+							"kind": "intrinsic",
+							"intrinsic": "string"
+						},
+						"optional": false
+					}
+				]
+			},
+			"isValue": false,
+			"isType": true,
+			"isNamespace": false
+		},
+		{
 			"name": "useNamed",
 			"type": {
 				"kind": "function",
@@ -53,28 +75,6 @@
 			},
 			"isValue": true,
 			"isType": false,
-			"isNamespace": false
-		},
-		{
-			"name": "__Named",
-			"type": {
-				"kind": "object",
-				"typeName": {
-					"name": "__Named"
-				},
-				"properties": [
-					{
-						"name": "value",
-						"type": {
-							"kind": "intrinsic",
-							"intrinsic": "string"
-						},
-						"optional": false
-					}
-				]
-			},
-			"isValue": false,
-			"isType": true,
 			"isNamespace": false
 		}
 	]

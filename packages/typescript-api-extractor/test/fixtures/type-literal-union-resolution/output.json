@@ -502,7 +502,11 @@
 										"types": [
 											{
 												"kind": "literal",
-												"value": "\"inlineStringUnion\""
+												"value": "\"callback\""
+											},
+											{
+												"kind": "literal",
+												"value": "\"indirectUnion\""
 											},
 											{
 												"kind": "literal",
@@ -510,7 +514,7 @@
 											},
 											{
 												"kind": "literal",
-												"value": "\"referencedStringUnion\""
+												"value": "\"inlineStringUnion\""
 											},
 											{
 												"kind": "literal",
@@ -518,15 +522,11 @@
 											},
 											{
 												"kind": "literal",
-												"value": "\"callback\""
+												"value": "\"referencedStringUnion\""
 											},
 											{
 												"kind": "literal",
 												"value": "\"unionOfUnions\""
-											},
-											{
-												"kind": "literal",
-												"value": "\"indirectUnion\""
 											}
 										]
 									},

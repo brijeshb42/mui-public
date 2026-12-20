@@ -23,36 +23,6 @@
 			"isNamespace": false
 		},
 		{
-			"name": "default",
-			"type": {
-				"kind": "function",
-				"typeName": {
-					"name": "defaultExport"
-				},
-				"callSignatures": [
-					{
-						"parameters": [
-							{
-								"type": {
-									"kind": "intrinsic",
-									"intrinsic": "number"
-								},
-								"name": "a",
-								"optional": false
-							}
-						],
-						"returnValueType": {
-							"kind": "intrinsic",
-							"intrinsic": "number"
-						}
-					}
-				]
-			},
-			"isValue": true,
-			"isType": false,
-			"isNamespace": false
-		},
-		{
 			"name": "overloadedFunction",
 			"type": {
 				"kind": "function",
@@ -245,6 +215,36 @@
 			},
 			"isValue": false,
 			"isType": true,
+			"isNamespace": false
+		},
+		{
+			"name": "default",
+			"type": {
+				"kind": "function",
+				"typeName": {
+					"name": "defaultExport"
+				},
+				"callSignatures": [
+					{
+						"parameters": [
+							{
+								"type": {
+									"kind": "intrinsic",
+									"intrinsic": "number"
+								},
+								"name": "a",
+								"optional": false
+							}
+						],
+						"returnValueType": {
+							"kind": "intrinsic",
+							"intrinsic": "number"
+						}
+					}
+				]
+			},
+			"isValue": true,
+			"isType": false,
 			"isNamespace": false
 		}
 	],

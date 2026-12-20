@@ -1,6 +1,7 @@
-import ts from 'typescript';
+import * as ts from '../ts';
 import type { ParserContext } from '../parser';
 import { hasExactFlag } from './typeResolutionUtils';
+import { getDeclarations } from './symbolDeclarations';
 
 /**
  * Emits a structured warning when a TypeScript type shape cannot be represented
@@ -64,7 +65,7 @@ function getWarningNode(
   context: ParserContext,
 ): ts.Node | undefined {
   return (
-    getSymbolDeclaration(type.aliasSymbol) ??
+    getSymbolDeclaration(type.getAliasSymbol()) ??
     getSymbolDeclaration(type.getSymbol()) ??
     typeNode ??
     getCurrentSourceTypeNode(context) ??
@@ -80,10 +81,10 @@ function getSubstitutionTypeDeclaration(type: ts.Type): ts.Declaration | undefin
 
   const substitutionType = type as ts.SubstitutionType;
   return (
-    getSymbolDeclaration(substitutionType.baseType.aliasSymbol) ??
-    getSymbolDeclaration(substitutionType.baseType.getSymbol()) ??
-    getSymbolDeclaration(substitutionType.constraint.aliasSymbol) ??
-    getSymbolDeclaration(substitutionType.constraint.getSymbol())
+    getSymbolDeclaration(substitutionType.getBaseType().getAliasSymbol()) ??
+    getSymbolDeclaration(substitutionType.getBaseType().getSymbol()) ??
+    getSymbolDeclaration(substitutionType.getConstraint().getAliasSymbol()) ??
+    getSymbolDeclaration(substitutionType.getConstraint().getSymbol())
   );
 }
 
@@ -105,13 +106,17 @@ function getTypeNodeFromNode(node: ts.Node | undefined): ts.TypeNode | undefined
   if (ts.isTypeAliasDeclaration(node)) {
     return node.type;
   }
-  if (ts.isParameter(node) || ts.isPropertySignature(node) || ts.isPropertyDeclaration(node)) {
+  if (
+    ts.isParameterDeclaration(node) ||
+    ts.isPropertySignatureDeclaration(node) ||
+    ts.isPropertyDeclaration(node)
+  ) {
     return node.type;
   }
   if (
     ts.isFunctionDeclaration(node) ||
     ts.isFunctionExpression(node) ||
-    ts.isMethodSignature(node) ||
+    ts.isMethodSignatureDeclaration(node) ||
     ts.isMethodDeclaration(node)
   ) {
     return node.type;
@@ -153,7 +158,7 @@ function truncateWarningText(text: string): string {
 }
 
 function getSymbolDeclaration(symbol: ts.Symbol | undefined): ts.Declaration | undefined {
-  return symbol?.declarations?.[0];
+  return getDeclarations(symbol)[0];
 }
 
 const typeFlagDisplayOrder: Array<[ts.TypeFlags, string]> = [

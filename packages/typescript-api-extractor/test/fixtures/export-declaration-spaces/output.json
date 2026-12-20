@@ -2,6 +2,72 @@
 	"name": "test/fixtures/export-declaration-spaces/input",
 	"exports": [
 		{
+			"name": "StarEnum",
+			"type": {
+				"typeName": {
+					"name": "StarEnum"
+				},
+				"members": [
+					{
+						"name": "member",
+						"value": "member"
+					}
+				],
+				"kind": "enum"
+			},
+			"isValue": false,
+			"isType": true,
+			"isNamespace": false
+		},
+		{
+			"name": "DualStarEnum",
+			"type": {
+				"typeName": {
+					"name": "DualStarEnum"
+				},
+				"members": [
+					{
+						"name": "member",
+						"value": "member"
+					}
+				],
+				"kind": "enum"
+			},
+			"isValue": true,
+			"isType": true,
+			"isNamespace": false
+		},
+		{
+			"name": "PlainAlias",
+			"type": {
+				"kind": "literal",
+				"value": "\"alias\""
+			},
+			"isValue": false,
+			"isType": true,
+			"isNamespace": false
+		},
+		{
+			"name": "annotatedConstant",
+			"type": {
+				"kind": "literal",
+				"value": "\"alias\""
+			},
+			"isValue": true,
+			"isType": false,
+			"isNamespace": false
+		},
+		{
+			"name": "plainConstant",
+			"type": {
+				"kind": "literal",
+				"value": "\"constant\""
+			},
+			"isValue": true,
+			"isType": false,
+			"isNamespace": false
+		},
+		{
 			"name": "plainFunction",
 			"type": {
 				"kind": "function",
@@ -38,71 +104,6 @@
 						}
 					}
 				]
-			},
-			"isValue": true,
-			"isType": false,
-			"isNamespace": false
-		},
-		{
-			"name": "fnWithNs",
-			"type": {
-				"kind": "function",
-				"typeName": {
-					"name": "fnWithNs"
-				},
-				"callSignatures": [
-					{
-						"parameters": [],
-						"returnValueType": {
-							"kind": "intrinsic",
-							"intrinsic": "string"
-						}
-					}
-				]
-			},
-			"isValue": true,
-			"isType": false,
-			"isNamespace": true
-		},
-		{
-			"name": "fnWithNs.Nested",
-			"type": {
-				"kind": "literal",
-				"value": "\"nested\"",
-				"typeName": {
-					"name": "Nested",
-					"namespaces": ["fnWithNs"]
-				}
-			},
-			"isValue": false,
-			"isType": true,
-			"isNamespace": false
-		},
-		{
-			"name": "PlainAlias",
-			"type": {
-				"kind": "literal",
-				"value": "\"alias\""
-			},
-			"isValue": false,
-			"isType": true,
-			"isNamespace": false
-		},
-		{
-			"name": "annotatedConstant",
-			"type": {
-				"kind": "literal",
-				"value": "\"alias\""
-			},
-			"isValue": true,
-			"isType": false,
-			"isNamespace": false
-		},
-		{
-			"name": "plainConstant",
-			"type": {
-				"kind": "literal",
-				"value": "\"constant\""
 			},
 			"isValue": true,
 			"isType": false,
@@ -246,6 +247,41 @@
 			"isNamespace": false
 		},
 		{
+			"name": "fnWithNs",
+			"type": {
+				"kind": "function",
+				"typeName": {
+					"name": "fnWithNs"
+				},
+				"callSignatures": [
+					{
+						"parameters": [],
+						"returnValueType": {
+							"kind": "intrinsic",
+							"intrinsic": "string"
+						}
+					}
+				]
+			},
+			"isValue": true,
+			"isType": false,
+			"isNamespace": true
+		},
+		{
+			"name": "fnWithNs.Nested",
+			"type": {
+				"kind": "literal",
+				"value": "\"nested\"",
+				"typeName": {
+					"name": "Nested",
+					"namespaces": ["fnWithNs"]
+				}
+			},
+			"isValue": false,
+			"isType": true,
+			"isNamespace": false
+		},
+		{
 			"name": "nsFn",
 			"type": {
 				"kind": "function",
@@ -352,50 +388,6 @@
 			"isNamespace": false
 		},
 		{
-			"name": "TypeOnlyNamespace.mergedTarget",
-			"type": {
-				"kind": "function",
-				"typeName": {
-					"name": "mergedTarget",
-					"namespaces": ["TypeOnlyNamespace"]
-				},
-				"callSignatures": [
-					{
-						"parameters": [],
-						"returnValueType": {
-							"kind": "intrinsic",
-							"intrinsic": "string"
-						}
-					}
-				]
-			},
-			"isValue": false,
-			"isType": false,
-			"isNamespace": false
-		},
-		{
-			"name": "TypeOnlyNamespace.typeOnlyImported",
-			"type": {
-				"kind": "function",
-				"typeName": {
-					"name": "typeOnlyImported",
-					"namespaces": ["TypeOnlyNamespace"]
-				},
-				"callSignatures": [
-					{
-						"parameters": [],
-						"returnValueType": {
-							"kind": "intrinsic",
-							"intrinsic": "string"
-						}
-					}
-				]
-			},
-			"isValue": false,
-			"isType": false,
-			"isNamespace": false
-		},
-		{
 			"name": "TypeOnlyNamespace.ReexportedAlias",
 			"type": {
 				"kind": "literal",
@@ -455,12 +447,12 @@
 			"isNamespace": false
 		},
 		{
-			"name": "ValueNamespace.mergedTarget",
+			"name": "TypeOnlyNamespace.mergedTarget",
 			"type": {
 				"kind": "function",
 				"typeName": {
 					"name": "mergedTarget",
-					"namespaces": ["ValueNamespace"]
+					"namespaces": ["TypeOnlyNamespace"]
 				},
 				"callSignatures": [
 					{
@@ -472,17 +464,17 @@
 					}
 				]
 			},
-			"isValue": true,
+			"isValue": false,
 			"isType": false,
 			"isNamespace": false
 		},
 		{
-			"name": "ValueNamespace.typeOnlyImported",
+			"name": "TypeOnlyNamespace.typeOnlyImported",
 			"type": {
 				"kind": "function",
 				"typeName": {
 					"name": "typeOnlyImported",
-					"namespaces": ["ValueNamespace"]
+					"namespaces": ["TypeOnlyNamespace"]
 				},
 				"callSignatures": [
 					{
@@ -494,7 +486,7 @@
 					}
 				]
 			},
-			"isValue": true,
+			"isValue": false,
 			"isType": false,
 			"isNamespace": false
 		},
@@ -558,6 +550,50 @@
 			"isNamespace": false
 		},
 		{
+			"name": "ValueNamespace.mergedTarget",
+			"type": {
+				"kind": "function",
+				"typeName": {
+					"name": "mergedTarget",
+					"namespaces": ["ValueNamespace"]
+				},
+				"callSignatures": [
+					{
+						"parameters": [],
+						"returnValueType": {
+							"kind": "intrinsic",
+							"intrinsic": "string"
+						}
+					}
+				]
+			},
+			"isValue": true,
+			"isType": false,
+			"isNamespace": false
+		},
+		{
+			"name": "ValueNamespace.typeOnlyImported",
+			"type": {
+				"kind": "function",
+				"typeName": {
+					"name": "typeOnlyImported",
+					"namespaces": ["ValueNamespace"]
+				},
+				"callSignatures": [
+					{
+						"parameters": [],
+						"returnValueType": {
+							"kind": "intrinsic",
+							"intrinsic": "string"
+						}
+					}
+				]
+			},
+			"isValue": true,
+			"isType": false,
+			"isNamespace": false
+		},
+		{
 			"name": "default",
 			"type": {
 				"kind": "class",
@@ -582,42 +618,6 @@
 					}
 				],
 				"methods": []
-			},
-			"isValue": true,
-			"isType": true,
-			"isNamespace": false
-		},
-		{
-			"name": "StarEnum",
-			"type": {
-				"typeName": {
-					"name": "StarEnum"
-				},
-				"members": [
-					{
-						"name": "member",
-						"value": "member"
-					}
-				],
-				"kind": "enum"
-			},
-			"isValue": false,
-			"isType": true,
-			"isNamespace": false
-		},
-		{
-			"name": "DualStarEnum",
-			"type": {
-				"typeName": {
-					"name": "DualStarEnum"
-				},
-				"members": [
-					{
-						"name": "member",
-						"value": "member"
-					}
-				],
-				"kind": "enum"
 			},
 			"isValue": true,
 			"isType": true,

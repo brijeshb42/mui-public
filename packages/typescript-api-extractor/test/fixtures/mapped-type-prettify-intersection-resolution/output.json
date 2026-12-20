@@ -27,15 +27,7 @@
 												},
 												"properties": [
 													{
-														"name": "x",
-														"type": {
-															"kind": "intrinsic",
-															"intrinsic": "number"
-														},
-														"optional": false
-													},
-													{
-														"name": "y",
+														"name": "height",
 														"type": {
 															"kind": "intrinsic",
 															"intrinsic": "number"
@@ -51,7 +43,15 @@
 														"optional": false
 													},
 													{
-														"name": "height",
+														"name": "x",
+														"type": {
+															"kind": "intrinsic",
+															"intrinsic": "number"
+														},
+														"optional": false
+													},
+													{
+														"name": "y",
 														"type": {
 															"kind": "intrinsic",
 															"intrinsic": "number"
@@ -96,15 +96,7 @@
 							},
 							"properties": [
 								{
-									"name": "x",
-									"type": {
-										"kind": "intrinsic",
-										"intrinsic": "number"
-									},
-									"optional": false
-								},
-								{
-									"name": "y",
+									"name": "height",
 									"type": {
 										"kind": "intrinsic",
 										"intrinsic": "number"
@@ -120,7 +112,15 @@
 									"optional": false
 								},
 								{
-									"name": "height",
+									"name": "x",
+									"type": {
+										"kind": "intrinsic",
+										"intrinsic": "number"
+									},
+									"optional": false
+								},
+								{
+									"name": "y",
 									"type": {
 										"kind": "intrinsic",
 										"intrinsic": "number"

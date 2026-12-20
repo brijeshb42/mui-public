@@ -1007,6 +1007,40 @@
 						"optional": true
 					},
 					{
+						"name": "open",
+						"type": {
+							"kind": "union",
+							"types": [
+								{
+									"kind": "intrinsic",
+									"intrinsic": "boolean"
+								},
+								{
+									"kind": "intrinsic",
+									"intrinsic": "undefined"
+								}
+							]
+						},
+						"optional": true
+					},
+					{
+						"name": "defaultOpen",
+						"type": {
+							"kind": "union",
+							"types": [
+								{
+									"kind": "intrinsic",
+									"intrinsic": "boolean"
+								},
+								{
+									"kind": "intrinsic",
+									"intrinsic": "undefined"
+								}
+							]
+						},
+						"optional": true
+					},
+					{
 						"name": "children",
 						"type": {
 							"kind": "union",
@@ -1071,40 +1105,6 @@
 											}
 										}
 									]
-								}
-							]
-						},
-						"optional": true
-					},
-					{
-						"name": "open",
-						"type": {
-							"kind": "union",
-							"types": [
-								{
-									"kind": "intrinsic",
-									"intrinsic": "boolean"
-								},
-								{
-									"kind": "intrinsic",
-									"intrinsic": "undefined"
-								}
-							]
-						},
-						"optional": true
-					},
-					{
-						"name": "defaultOpen",
-						"type": {
-							"kind": "union",
-							"types": [
-								{
-									"kind": "intrinsic",
-									"intrinsic": "boolean"
-								},
-								{
-									"kind": "intrinsic",
-									"intrinsic": "undefined"
 								}
 							]
 						},
@@ -1592,6 +1592,40 @@
 						"optional": true
 					},
 					{
+						"name": "open",
+						"type": {
+							"kind": "union",
+							"types": [
+								{
+									"kind": "intrinsic",
+									"intrinsic": "boolean"
+								},
+								{
+									"kind": "intrinsic",
+									"intrinsic": "undefined"
+								}
+							]
+						},
+						"optional": true
+					},
+					{
+						"name": "defaultOpen",
+						"type": {
+							"kind": "union",
+							"types": [
+								{
+									"kind": "intrinsic",
+									"intrinsic": "boolean"
+								},
+								{
+									"kind": "intrinsic",
+									"intrinsic": "undefined"
+								}
+							]
+						},
+						"optional": true
+					},
+					{
 						"name": "children",
 						"type": {
 							"kind": "union",
@@ -1656,40 +1690,6 @@
 											}
 										}
 									]
-								}
-							]
-						},
-						"optional": true
-					},
-					{
-						"name": "open",
-						"type": {
-							"kind": "union",
-							"types": [
-								{
-									"kind": "intrinsic",
-									"intrinsic": "boolean"
-								},
-								{
-									"kind": "intrinsic",
-									"intrinsic": "undefined"
-								}
-							]
-						},
-						"optional": true
-					},
-					{
-						"name": "defaultOpen",
-						"type": {
-							"kind": "union",
-							"types": [
-								{
-									"kind": "intrinsic",
-									"intrinsic": "boolean"
-								},
-								{
-									"kind": "intrinsic",
-									"intrinsic": "undefined"
 								}
 							]
 						},

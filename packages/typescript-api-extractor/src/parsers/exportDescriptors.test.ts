@@ -1,4 +1,4 @@
-import type ts from 'typescript';
+import type * as ts from '../ts';
 import { expect, it } from 'vitest';
 import { resolveExportDescriptors } from './exportDescriptors';
 import { createInMemoryProgram } from '../../test/support/inMemoryProgram';
@@ -10,7 +10,7 @@ function getModuleExport(program: ts.Program, filePath: string, exportName: stri
     throw new Error(`Missing source file: ${filePath}`);
   }
 
-  const checker = program.getTypeChecker();
+  const checker = program.getProject().checker;
   const moduleSymbol = checker.getSymbolAtLocation(sourceFile);
   if (!moduleSymbol) {
     throw new Error(`Missing module symbol: ${filePath}`);

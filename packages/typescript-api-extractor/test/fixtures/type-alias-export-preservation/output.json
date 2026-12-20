@@ -2,102 +2,6 @@
 	"name": "test/fixtures/type-alias-export-preservation/input",
 	"exports": [
 		{
-			"name": "processWithUnionAlias",
-			"type": {
-				"kind": "function",
-				"typeName": {
-					"name": "processWithUnionAlias"
-				},
-				"callSignatures": [
-					{
-						"parameters": [
-							{
-								"type": {
-									"kind": "union",
-									"typeName": {
-										"name": "UnionAlias"
-									},
-									"types": [
-										{
-											"kind": "literal",
-											"value": "\"a\""
-										},
-										{
-											"kind": "literal",
-											"value": "\"b\""
-										},
-										{
-											"kind": "literal",
-											"value": "\"c\""
-										}
-									]
-								},
-								"name": "mode",
-								"optional": false
-							}
-						],
-						"returnValueType": {
-							"kind": "intrinsic",
-							"intrinsic": "string"
-						}
-					}
-				]
-			},
-			"isValue": true,
-			"isType": false,
-			"isNamespace": false
-		},
-		{
-			"name": "processWithObjectAlias",
-			"type": {
-				"kind": "function",
-				"typeName": {
-					"name": "processWithObjectAlias"
-				},
-				"callSignatures": [
-					{
-						"parameters": [
-							{
-								"type": {
-									"kind": "object",
-									"typeName": {
-										"name": "ObjectAlias"
-									},
-									"properties": [
-										{
-											"name": "name",
-											"type": {
-												"kind": "intrinsic",
-												"intrinsic": "string"
-											},
-											"optional": false
-										},
-										{
-											"name": "age",
-											"type": {
-												"kind": "intrinsic",
-												"intrinsic": "number"
-											},
-											"optional": false
-										}
-									]
-								},
-								"name": "obj",
-								"optional": false
-							}
-						],
-						"returnValueType": {
-							"kind": "intrinsic",
-							"intrinsic": "string"
-						}
-					}
-				]
-			},
-			"isValue": true,
-			"isType": false,
-			"isNamespace": false
-		},
-		{
 			"name": "SimpleAlias",
 			"type": {
 				"kind": "intrinsic",
@@ -280,6 +184,102 @@
 			},
 			"isValue": false,
 			"isType": true,
+			"isNamespace": false
+		},
+		{
+			"name": "processWithUnionAlias",
+			"type": {
+				"kind": "function",
+				"typeName": {
+					"name": "processWithUnionAlias"
+				},
+				"callSignatures": [
+					{
+						"parameters": [
+							{
+								"type": {
+									"kind": "union",
+									"typeName": {
+										"name": "UnionAlias"
+									},
+									"types": [
+										{
+											"kind": "literal",
+											"value": "\"a\""
+										},
+										{
+											"kind": "literal",
+											"value": "\"b\""
+										},
+										{
+											"kind": "literal",
+											"value": "\"c\""
+										}
+									]
+								},
+								"name": "mode",
+								"optional": false
+							}
+						],
+						"returnValueType": {
+							"kind": "intrinsic",
+							"intrinsic": "string"
+						}
+					}
+				]
+			},
+			"isValue": true,
+			"isType": false,
+			"isNamespace": false
+		},
+		{
+			"name": "processWithObjectAlias",
+			"type": {
+				"kind": "function",
+				"typeName": {
+					"name": "processWithObjectAlias"
+				},
+				"callSignatures": [
+					{
+						"parameters": [
+							{
+								"type": {
+									"kind": "object",
+									"typeName": {
+										"name": "ObjectAlias"
+									},
+									"properties": [
+										{
+											"name": "name",
+											"type": {
+												"kind": "intrinsic",
+												"intrinsic": "string"
+											},
+											"optional": false
+										},
+										{
+											"name": "age",
+											"type": {
+												"kind": "intrinsic",
+												"intrinsic": "number"
+											},
+											"optional": false
+										}
+									]
+								},
+								"name": "obj",
+								"optional": false
+							}
+						],
+						"returnValueType": {
+							"kind": "intrinsic",
+							"intrinsic": "string"
+						}
+					}
+				]
+			},
+			"isValue": true,
+			"isType": false,
 			"isNamespace": false
 		}
 	]

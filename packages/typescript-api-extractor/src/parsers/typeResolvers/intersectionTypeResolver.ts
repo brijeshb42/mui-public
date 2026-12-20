@@ -1,4 +1,4 @@
-import type ts from 'typescript';
+import type * as ts from '../../ts';
 import { IntersectionNode, ObjectNode } from '../../models';
 import type { AnyType } from '../../models';
 import type { TypeResolutionRequest, TypeResolutionSession } from '../typeResolutionTypes';
@@ -12,6 +12,7 @@ import {
   getKeyofTypeOperatorNode,
 } from './typeOperatorTypeNodes';
 import { getKeyofResultTypeFromSyntax } from './typeOperatorTypeResolver';
+import { getTypeFromTypeNode } from '../syntaxUtils';
 
 /**
  * Resolves intersections while matching checker members back to authored member syntax.
@@ -29,17 +30,17 @@ export function resolveIntersectionType(
   session: TypeResolutionSession,
 ): AnyType | undefined {
   const { type, typeName, typeNode } = request;
-  if (!type.isIntersection()) {
+  if (!type.isIntersectionType()) {
     return undefined;
   }
 
   const memberTypeNodes = getIntersectionMemberTypeNodes(typeNode);
   const matchedMemberTypeNodes = matchIntersectionMemberTypeNodes(
-    type.types,
+    type.getTypes(),
     memberTypeNodes,
     session,
   );
-  const memberTypes = type.types.map((memberType, index) => {
+  const memberTypes = type.getTypes().map((memberType, index) => {
     const memberTypeNode = matchedMemberTypeNodes?.[index];
     return session.resolve(
       memberType,
@@ -122,7 +123,7 @@ function getTypeForIntersectionMemberNode(
     return getKeyofResultTypeFromSyntax(operatorNode, session.context);
   }
 
-  const type = session.context.checker.getTypeFromTypeNode(typeNode);
+  const type = getTypeFromTypeNode(typeNode, session.context.checker);
   const substitutions = session.context.typeParameterSubstitutions;
   return substitutions ? substituteTypeParameter(type, substitutions) : type;
 }

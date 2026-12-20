@@ -1,5 +1,7 @@
-import ts from 'typescript';
+import * as ts from '../ts';
 import { substituteTypeParameter } from './typeResolvers/mappedTypeSubstitutions';
+import { getDeclarations } from './symbolDeclarations';
+import { getTypeFromTypeNode } from './syntaxUtils';
 
 /** Semantic and authored substitutions for one generic-resolution scope. */
 export interface TypeParameterBindings {
@@ -11,7 +13,7 @@ export interface TypeParameterBindings {
 
 interface DeriveTypeParameterBindingsOptions {
   /** Checker used to connect declarations, semantic parameters, and authored nodes. */
-  checker: ts.TypeChecker;
+  checker: ts.Checker;
   /** Authored generic parameter declarations, including optional defaults. */
   declarations?: readonly ts.TypeParameterDeclaration[];
   /** Checker parameter types, which can expose symbols absent from declarations. */
@@ -76,10 +78,10 @@ export function deriveTypeParameterBindings(
     let argumentType = semanticArguments?.[index];
 
     if (!argumentNode && !argumentType && useDeclarationDefaults) {
-      argumentNode = declaration?.default;
+      argumentNode = declaration?.defaultType;
     }
     if (!argumentType && argumentNode) {
-      argumentType = checker.getTypeFromTypeNode(argumentNode);
+      argumentType = getTypeFromTypeNode(argumentNode, checker);
     }
     if (!argumentType) {
       continue;
@@ -93,8 +95,8 @@ export function deriveTypeParameterBindings(
       ? checker.getSymbolAtLocation(declaration.name)
       : undefined;
     const parameterSymbols = [
-      semanticParameter?.symbol,
-      declarationType?.symbol,
+      semanticParameter?.getSymbol(),
+      declarationType?.getSymbol(),
       declarationSymbol,
     ].filter((symbol): symbol is ts.Symbol => symbol != null);
     if (parameterSymbols.length === 0) {
@@ -133,7 +135,7 @@ function addFreshTypeParameterSymbols(
   parameterSymbols: readonly ts.Symbol[],
   argumentType: ts.Type,
   argumentNode: ts.TypeNode | undefined,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   types: Map<ts.Symbol, ts.Type>,
   typeNodes: Map<ts.Symbol, ts.TypeNode>,
 ): void {
@@ -144,17 +146,18 @@ function addFreshTypeParameterSymbols(
     const referencesParameter =
       referencedSymbol &&
       (parameterSymbols.includes(referencedSymbol) ||
-        referencedSymbol.declarations?.includes(declaration));
+        getDeclarations(referencedSymbol).includes(declaration));
     if (ts.isTypeReferenceNode(node) && referencesParameter) {
-      const referencedType = checker.getTypeFromTypeNode(node);
-      if (referencedType.flags & ts.TypeFlags.TypeParameter && referencedType.symbol) {
-        types.set(referencedType.symbol, argumentType);
+      const referencedType = getTypeFromTypeNode(node, checker);
+      const parameterSymbol = referencedType.getSymbol();
+      if (referencedType.flags & ts.TypeFlags.TypeParameter && parameterSymbol) {
+        types.set(parameterSymbol, argumentType);
         if (argumentNode) {
-          typeNodes.set(referencedType.symbol, argumentNode);
+          typeNodes.set(parameterSymbol, argumentNode);
         }
       }
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(typeNode);
 }

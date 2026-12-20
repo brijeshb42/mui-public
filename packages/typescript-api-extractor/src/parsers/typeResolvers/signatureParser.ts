@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import * as ts from '../../ts';
 import type { ScopedParserContext } from '../../parserContext';
 import { CallSignature, Parameter } from '../../models';
 import type { AnyType } from '../../models';
@@ -11,6 +11,7 @@ import {
   getPreservableKeyofTypeNode,
   substituteTypeParameterTypeNode,
 } from './typeOperatorTypeNodes';
+import { getDeclarations, getValueDeclaration } from '../symbolDeclarations';
 
 // Function-like signature parsing lives here so free functions, constructors,
 // and class methods do not drift on parameter docs, defaults, or return types.
@@ -31,9 +32,9 @@ export function parseCallSignature(
   resolveTypeReference: ResolveTypeInContext,
 ): CallSignature {
   return new CallSignature(
-    signature.parameters.map((parameterSymbol) =>
-      parseParameter(parameterSymbol, context, resolveTypeReference),
-    ),
+    signature
+      .getParameters()
+      .map((parameterSymbol) => parseParameter(parameterSymbol, context, resolveTypeReference)),
     parseReturnType(signature, context, resolveTypeReference),
     buildSignatureTypeParameterNodes(signature, context, resolveTypeReference),
   );
@@ -67,9 +68,11 @@ export function parseParameter(
           )
         : undefined;
       const parameterSourceNode =
-        parameterTypeNode ?? parameterDeclaration ?? parameterSymbol.valueDeclaration;
+        parameterTypeNode ?? parameterDeclaration ?? getValueDeclaration(parameterSymbol);
       const typeLocation =
-        parameterSymbol.valueDeclaration ?? parameterSymbol.declarations?.[0] ?? context.sourceFile;
+        getValueDeclaration(parameterSymbol) ??
+        getDeclarations(parameterSymbol)[0] ??
+        context.sourceFile;
 
       return context.runWithSourceNodeScope(parameterSourceNode, () => {
         const parameterType = resolveTypeReference(
@@ -82,7 +85,7 @@ export function parseParameter(
 
         return new Parameter(
           parameterType,
-          parameterSymbol.getName(),
+          parameterSymbol.name,
           documentation,
           parameterDeclaration?.questionToken !== undefined || initializer !== undefined,
           parseParameterDefaultValue(initializer, checker),
@@ -139,18 +142,18 @@ export function parseReturnType(
 }
 
 function getReturnTypeNode(signature: ts.Signature): ts.TypeNode | undefined {
-  const declaration = signature.getDeclaration();
-  return declaration && 'type' in declaration ? declaration.type : undefined;
+  const declaration = signature.declaration?.resolve();
+  return (declaration as ts.SignatureDeclaration | undefined)?.type;
 }
 
 function getParameterDeclaration(parameterSymbol: ts.Symbol): ts.ParameterDeclaration | undefined {
-  const declaration = parameterSymbol.valueDeclaration ?? parameterSymbol.declarations?.[0];
-  return declaration && ts.isParameter(declaration) ? declaration : undefined;
+  const declaration = getValueDeclaration(parameterSymbol) ?? getDeclarations(parameterSymbol)[0];
+  return declaration && ts.isParameterDeclaration(declaration) ? declaration : undefined;
 }
 
 function parseParameterDefaultValue(
   initializer: ts.Expression | undefined,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): string | undefined {
   if (!initializer) {
     return undefined;
@@ -158,11 +161,11 @@ function parseParameterDefaultValue(
 
   const initializerType = checker.getTypeAtLocation(initializer);
   if (initializerType.flags & ts.TypeFlags.Literal) {
-    if (initializerType.isStringLiteral()) {
+    if (initializerType.isStringLiteralType()) {
       return `"${initializerType.value}"`;
     }
 
-    if (initializerType.isLiteral()) {
+    if (initializerType.isLiteralType()) {
       return initializerType.value.toString();
     }
   }

@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import * as ts from '../ts';
 import { getDeclarationSpaces } from './declarationSpaces';
 import { getExportReach } from './exportValuePaths';
 import type { ScopedParserContext } from '../parserContext';
@@ -7,6 +7,8 @@ import type { DeclarationSpaces, ExtendsTypeInfo } from '../models';
 import { isInternalSymbolName } from './common';
 import { declarationHasNodeModulesPathSegment } from './sourceFileUtils';
 import { analyzeTypeAliasSource } from './typeResolvers/authoredTypeAlias';
+import { getDeclarations } from './symbolDeclarations';
+import { getHeritageElementName } from './syntaxUtils';
 
 interface ExportDescriptorResolutionState {
   nextTypeResolutionOrder: number;
@@ -128,7 +130,7 @@ export function resolveExportDescriptors(
         resolutionState,
       };
 
-      const declarations = exportSymbol.declarations;
+      const declarations = getDeclarations(exportSymbol);
       if (!declarations || declarations.length === 0) {
         return undefined;
       }
@@ -272,7 +274,7 @@ function shouldPreserveTypeAliasNode(
 
 function findAliasedTypeAliasDeclaration(
   symbol: ts.Symbol,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   seen: Set<ts.Symbol> = new Set(),
 ): ts.TypeAliasDeclaration | undefined {
   if (seen.has(symbol)) {
@@ -280,7 +282,7 @@ function findAliasedTypeAliasDeclaration(
   }
   seen.add(symbol);
 
-  const declaration = symbol.declarations?.find(ts.isTypeAliasDeclaration);
+  const declaration = getDeclarations(symbol).find(ts.isTypeAliasDeclaration);
   if (declaration) {
     return declaration;
   }
@@ -459,7 +461,7 @@ function resolveEnumExportDescriptor(
     return undefined;
   }
 
-  const enumDeclaration = exportedSymbol.declarations?.[0];
+  const enumDeclaration = getDeclarations(exportedSymbol)[0];
   if (!enumDeclaration) {
     warnMissingEnumDeclaration(exportedSymbol, exportDeclaration, context);
     return undefined;
@@ -578,10 +580,10 @@ function getExportSpecifierType(
   exportDeclaration: ts.ExportSpecifier,
   context: ScopedParserContext,
 ): ts.Type {
-  const targetDeclaration = targetSymbol.declarations?.[0];
+  const targetDeclaration = getDeclarations(targetSymbol)[0];
   if (targetDeclaration && ts.isImportSpecifier(targetDeclaration)) {
     const resolvedSymbol = context.checker.getAliasedSymbol(targetSymbol);
-    const resolvedDeclaration = resolvedSymbol?.declarations?.[0];
+    const resolvedDeclaration = getDeclarations(resolvedSymbol)[0];
     if (
       resolvedDeclaration &&
       (ts.isClassDeclaration(resolvedDeclaration) || ts.isClassExpression(resolvedDeclaration))
@@ -620,7 +622,7 @@ function resolveMergedNamespaceDescriptors(
   scope: ExportDescriptorScope,
 ): ExportDescriptor[] {
   const namespaceDescriptors: ExportDescriptor[] = [];
-  const declarations = namespaceOwnerSymbol.declarations;
+  const declarations = getDeclarations(namespaceOwnerSymbol);
   if (!declarations) {
     return namespaceDescriptors;
   }
@@ -722,7 +724,7 @@ function asNonEmptyDescriptors(descriptors: ExportDescriptor[]): ExportDescripto
 function withDeclarationSpaces(
   draft: ExportDescriptorDraft | undefined,
   exportSymbol: ts.Symbol,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): ExportDescriptor | undefined {
   return draft && { ...draft, declarationSpaces: getDeclarationSpaces(exportSymbol, checker) };
 }
@@ -827,7 +829,7 @@ function warnMissingDefaultExportSymbol(
  */
 function extractExtendsTypes(
   heritageClauses: ts.NodeArray<ts.HeritageClause> | undefined,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): ExtendsTypeInfo[] | undefined {
   if (!heritageClauses) {
     return undefined;
@@ -845,7 +847,7 @@ function extractExtendsTypes(
     }
 
     for (const typeExpr of clause.types) {
-      const baseTypeName = typeExpr.expression.getText();
+      const baseTypeName = getHeritageElementName(typeExpr).getText();
 
       // Check if this is a utility type wrapping another type
       // e.g., Omit<DialogRoot.Props, 'modal'> -> extract DialogRoot.Props
@@ -898,8 +900,8 @@ function extractExtendsTypes(
  * @param type The type whose underlying alias symbol is resolved.
  * @param checker TypeScript checker used to follow alias chains.
  */
-function resolveUnderlyingSymbol(type: ts.Type, checker: ts.TypeChecker): ts.Symbol | undefined {
-  const symbol = type.aliasSymbol ?? type.symbol;
+function resolveUnderlyingSymbol(type: ts.Type, checker: ts.Checker): ts.Symbol | undefined {
+  const symbol = type.getAliasSymbol() ?? type.getSymbol();
 
   if (!symbol) {
     return undefined;
@@ -907,7 +909,7 @@ function resolveUnderlyingSymbol(type: ts.Type, checker: ts.TypeChecker): ts.Sym
 
   // For type aliases, follow the chain to find the underlying type
   // This handles generic type aliases like `type Props<T> = DialogProps<T>`
-  const aliasDecl = symbol.declarations?.[0];
+  const aliasDecl = getDeclarations(symbol)[0];
   if (aliasDecl && ts.isTypeAliasDeclaration(aliasDecl) && ts.isTypeReferenceNode(aliasDecl.type)) {
     // Get the symbol from the type reference name, not from the resolved type
     // This preserves the alias chain for generic types
@@ -916,7 +918,7 @@ function resolveUnderlyingSymbol(type: ts.Type, checker: ts.TypeChecker): ts.Sym
 
     if (targetSymbol && !isInternalSymbolName(targetSymbol.name) && targetSymbol !== symbol) {
       // Check if the target is also a type alias - if so, recurse
-      const targetDecl = targetSymbol.declarations?.[0];
+      const targetDecl = getDeclarations(targetSymbol)[0];
       if (targetDecl && ts.isTypeAliasDeclaration(targetDecl)) {
         const targetType = checker.getDeclaredTypeOfSymbol(targetSymbol);
         const deeperSymbol = resolveUnderlyingSymbol(targetType, checker);

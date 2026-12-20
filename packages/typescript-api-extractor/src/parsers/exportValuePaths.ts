@@ -1,5 +1,6 @@
-import ts from 'typescript';
+import * as ts from '../ts';
 import { isRetainedWithoutValue } from './declarationSpaces';
+import { getDeclarations } from './symbolDeclarations';
 
 /**
  * Tracks what a walk has visited, so cyclic re-exports terminate.
@@ -33,7 +34,7 @@ export type ExportReach = 'value' | 'typeOnly' | 'hidden';
 export function getExportReach(
   exportSymbol: ts.Symbol,
   containerSymbol: ts.Symbol | undefined,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): ExportReach {
   const visits: ValuePathVisits = { aliases: new Set(), containerExports: new Map() };
   if (!containerSymbol) {
@@ -44,14 +45,14 @@ export function getExportReach(
     return 'value';
   }
 
-  const isStarExport = !containerSymbol.exports?.has(exportSymbol.escapedName);
+  const isStarExport = !containerSymbol.getExports()?.has(exportSymbol.escapedName);
   return isStarExport && !isRetainedWithoutValue(exportSymbol, checker) ? 'hidden' : 'typeOnly';
 }
 
 function containerExportHasValuePath(
   containerSymbol: ts.Symbol,
   exportName: ts.__String,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   visits: ValuePathVisits,
 ): boolean {
   let visitedNames = visits.containerExports.get(containerSymbol);
@@ -65,7 +66,7 @@ function containerExportHasValuePath(
   visitedNames.add(exportName);
 
   // Local exports shadow star exports of the same name.
-  const localExport = containerSymbol.exports?.get(exportName);
+  const localExport = containerSymbol.getExports()?.get(exportName);
   if (localExport) {
     return aliasHasValuePath(localExport, checker, visits);
   }
@@ -73,7 +74,7 @@ function containerExportHasValuePath(
   // An `export =` module exports everything through that one assignment: named
   // imports read the assigned symbol's members, a synthetic default reads the
   // assignment itself.
-  const exportEquals = containerSymbol.exports?.get(ts.InternalSymbolName.ExportEquals);
+  const exportEquals = containerSymbol.getExports()?.get(ts.InternalSymbolName.ExportEquals);
   if (exportEquals) {
     const assignedSymbol =
       exportEquals.flags & ts.SymbolFlags.Alias
@@ -82,7 +83,7 @@ function containerExportHasValuePath(
     if (
       exportName !== ts.InternalSymbolName.Default &&
       assignedSymbol !== containerSymbol &&
-      checker.tryGetMemberInModuleExports(ts.unescapeLeadingUnderscores(exportName), assignedSymbol)
+      checker.getMemberInModuleExports(assignedSymbol, ts.unescapeLeadingUnderscores(exportName))
     ) {
       return containerExportHasValuePath(assignedSymbol, exportName, checker, visits);
     }
@@ -93,14 +94,14 @@ function containerExportHasValuePath(
   const memberName = ts.unescapeLeadingUnderscores(exportName);
   return getValueStarExportTargets(containerSymbol, checker).some(
     (targetModule) =>
-      checker.tryGetMemberInModuleExports(memberName, targetModule) !== undefined &&
+      checker.getMemberInModuleExports(targetModule, memberName) !== undefined &&
       containerExportHasValuePath(targetModule, exportName, checker, visits),
   );
 }
 
 function aliasHasValuePath(
   symbol: ts.Symbol,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   visits: ValuePathVisits,
 ): boolean {
   if (symbol.flags & ts.SymbolFlags.Value || !(symbol.flags & ts.SymbolFlags.Alias)) {
@@ -111,7 +112,7 @@ function aliasHasValuePath(
   }
   visits.aliases.add(symbol);
 
-  const declarations = symbol.declarations ?? [];
+  const declarations = getDeclarations(symbol);
   if (declarations.some(ts.isTypeOnlyImportOrExportDeclaration)) {
     return false;
   }
@@ -139,7 +140,7 @@ function getModuleHop(
   declaration: ts.Declaration,
 ): { moduleSpecifier: ts.Expression; exportName: ts.__String } | undefined {
   if (ts.isExportSpecifier(declaration)) {
-    const moduleSpecifier = declaration.parent.parent.moduleSpecifier;
+    const moduleSpecifier = (declaration.parent.parent as ts.ExportDeclaration).moduleSpecifier;
     return moduleSpecifier
       ? { moduleSpecifier, exportName: getSpecifierExportName(declaration) }
       : undefined;
@@ -147,14 +148,14 @@ function getModuleHop(
 
   if (ts.isImportSpecifier(declaration)) {
     return {
-      moduleSpecifier: declaration.parent.parent.parent.moduleSpecifier,
+      moduleSpecifier: (declaration.parent.parent.parent as ts.ImportDeclaration).moduleSpecifier,
       exportName: getSpecifierExportName(declaration),
     };
   }
 
   if (ts.isImportClause(declaration)) {
     return {
-      moduleSpecifier: declaration.parent.moduleSpecifier,
+      moduleSpecifier: (declaration.parent as ts.ImportDeclaration).moduleSpecifier,
       exportName: ts.escapeLeadingUnderscores('default'),
     };
   }
@@ -162,23 +163,17 @@ function getModuleHop(
   return undefined;
 }
 
-function getSpecifierExportName(specifier: ts.ImportOrExportSpecifier): ts.__String {
+function getSpecifierExportName(specifier: ts.ImportSpecifier | ts.ExportSpecifier): ts.__String {
   return ts.escapeLeadingUnderscores((specifier.propertyName ?? specifier.name).text);
 }
 
-const valueStarExportTargetsByChecker = new WeakMap<
-  ts.TypeChecker,
-  WeakMap<ts.Symbol, ts.Symbol[]>
->();
+const valueStarExportTargetsByChecker = new WeakMap<ts.Checker, WeakMap<ts.Symbol, ts.Symbol[]>>();
 
 /**
  * The modules a container re-exports with a plain `export * from`, resolved
  * once per container: every export of a barrel is walked through the same ones.
  */
-function getValueStarExportTargets(
-  containerSymbol: ts.Symbol,
-  checker: ts.TypeChecker,
-): ts.Symbol[] {
+function getValueStarExportTargets(containerSymbol: ts.Symbol, checker: ts.Checker): ts.Symbol[] {
   let targetsByContainer = valueStarExportTargetsByChecker.get(checker);
   if (!targetsByContainer) {
     targetsByContainer = new WeakMap();
@@ -187,7 +182,7 @@ function getValueStarExportTargets(
 
   let targets = targetsByContainer.get(containerSymbol);
   if (!targets) {
-    targets = (containerSymbol.declarations ?? []).flatMap((declaration) =>
+    targets = getDeclarations(containerSymbol).flatMap((declaration) =>
       getContainerStatements(declaration).flatMap((statement) => {
         if (
           !ts.isExportDeclaration(statement) ||

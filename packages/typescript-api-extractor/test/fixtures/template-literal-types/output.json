@@ -2,56 +2,6 @@
 	"name": "test/fixtures/template-literal-types/input",
 	"exports": [
 		{
-			"name": "listen",
-			"type": {
-				"kind": "function",
-				"typeName": {
-					"name": "listen"
-				},
-				"callSignatures": [
-					{
-						"parameters": [
-							{
-								"type": {
-									"kind": "templateLiteral",
-									"texts": ["on", ""],
-									"types": [
-										{
-											"name": "T",
-											"constraint": {
-												"kind": "intrinsic",
-												"intrinsic": "string"
-											},
-											"kind": "typeParameter"
-										}
-									]
-								},
-								"name": "event",
-								"optional": false
-							}
-						],
-						"returnValueType": {
-							"kind": "intrinsic",
-							"intrinsic": "void"
-						},
-						"typeParameters": [
-							{
-								"name": "T",
-								"constraint": {
-									"kind": "intrinsic",
-									"intrinsic": "string"
-								},
-								"kind": "typeParameter"
-							}
-						]
-					}
-				]
-			},
-			"isValue": true,
-			"isType": false,
-			"isNamespace": false
-		},
-		{
 			"name": "Fraction",
 			"type": {
 				"kind": "templateLiteral",
@@ -125,7 +75,7 @@
 				"types": [
 					{
 						"kind": "templateLiteral",
-						"texts": ["top-", ""],
+						"texts": ["bottom-", ""],
 						"types": [
 							{
 								"kind": "intrinsic",
@@ -135,7 +85,7 @@
 					},
 					{
 						"kind": "templateLiteral",
-						"texts": ["bottom-", ""],
+						"texts": ["top-", ""],
 						"types": [
 							{
 								"kind": "intrinsic",
@@ -253,6 +203,56 @@
 			},
 			"isValue": false,
 			"isType": true,
+			"isNamespace": false
+		},
+		{
+			"name": "listen",
+			"type": {
+				"kind": "function",
+				"typeName": {
+					"name": "listen"
+				},
+				"callSignatures": [
+					{
+						"parameters": [
+							{
+								"type": {
+									"kind": "templateLiteral",
+									"texts": ["on", ""],
+									"types": [
+										{
+											"name": "T",
+											"constraint": {
+												"kind": "intrinsic",
+												"intrinsic": "string"
+											},
+											"kind": "typeParameter"
+										}
+									]
+								},
+								"name": "event",
+								"optional": false
+							}
+						],
+						"returnValueType": {
+							"kind": "intrinsic",
+							"intrinsic": "void"
+						},
+						"typeParameters": [
+							{
+								"name": "T",
+								"constraint": {
+									"kind": "intrinsic",
+									"intrinsic": "string"
+								},
+								"kind": "typeParameter"
+							}
+						]
+					}
+				]
+			},
+			"isValue": true,
+			"isType": false,
 			"isNamespace": false
 		}
 	]

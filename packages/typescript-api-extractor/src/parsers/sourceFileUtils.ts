@@ -1,4 +1,4 @@
-import type ts from 'typescript';
+import type * as ts from '../ts';
 
 const nodeModulesPathSubstring = 'node_modules';
 const nodeModulesPathSegmentPattern = /[\\/]node_modules[\\/]/;

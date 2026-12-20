@@ -1,8 +1,9 @@
-import ts from 'typescript';
+import * as ts from '../../ts';
 import type { ScopedParserContext } from '../../parserContext';
 import { TypeParameterNode } from '../../models';
 import type { AnyType } from '../../models';
 import type { ResolveTypeInContext } from '../typeResolutionTypes';
+import { getDeclarations } from '../symbolDeclarations';
 
 /**
  * Builds type parameter nodes for function-like signatures. This helper stays
@@ -14,25 +15,23 @@ export function buildSignatureTypeParameterNodes(
   context: ScopedParserContext,
   resolveTypeReference: ResolveTypeInContext,
 ): TypeParameterNode[] | undefined {
-  const typeParams = signature.typeParameters;
-  if (!typeParams || typeParams.length === 0) {
+  const typeParams = signature.getTypeParameters();
+  if (typeParams.length === 0) {
     return undefined;
   }
 
   return typeParams.map((tp, index) => {
-    const symbol = tp.symbol;
+    const symbol = tp.getSymbol();
     let declaration: ts.TypeParameterDeclaration | undefined;
-    const signatureDeclaration = signature.declaration;
-    const signatureTypeParamNode =
-      signatureDeclaration && signatureDeclaration.typeParameters
-        ? signatureDeclaration.typeParameters[index]
-        : undefined;
+    const signatureDeclaration = signature.declaration?.resolve() as
+      ts.SignatureDeclaration | undefined;
+    const signatureTypeParamNode = signatureDeclaration?.typeParameters?.[index];
     if (signatureTypeParamNode && ts.isTypeParameterDeclaration(signatureTypeParamNode)) {
       declaration = signatureTypeParamNode;
-    } else if (symbol?.declarations && symbol.declarations.length > 0) {
+    } else if (getDeclarations(symbol).length > 0) {
       // Prefer the declaration whose parent matches the signature's own declaration,
       // since a symbol may have multiple declarations (e.g. merged interfaces).
-      const candidates = symbol.declarations.filter(ts.isTypeParameterDeclaration);
+      const candidates = getDeclarations(symbol).filter(ts.isTypeParameterDeclaration);
       declaration = candidates.find((d) => d.parent === signatureDeclaration) ?? candidates[0];
     }
     let name = symbol?.name;
@@ -66,10 +65,10 @@ export function buildSignatureTypeParameterNodes(
     return new TypeParameterNode(
       name,
       constraint,
-      declaration?.default
+      declaration?.defaultType
         ? resolveTypeReference(
-            context.checker.getTypeAtLocation(declaration.default),
-            declaration.default,
+            context.checker.getTypeAtLocation(declaration.defaultType),
+            declaration.defaultType,
             context,
           )
         : undefined,

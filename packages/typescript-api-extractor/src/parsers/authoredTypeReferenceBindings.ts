@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import * as ts from '../ts';
 import { declarationHasNodeModulesPathSegment } from './sourceFileUtils';
 import { deriveTypeParameterBindings } from './typeParameterBindings';
 import type { TypeParameterBindings } from './typeParameterBindings';
@@ -12,6 +12,8 @@ import {
   substituteTypeParameterTypeNode,
   unwrapParenthesizedTypeNode,
 } from './typeResolvers/typeOperatorTypeNodes';
+import { getDeclarations } from './symbolDeclarations';
+import { getHeritageElementName } from './syntaxUtils';
 
 /**
  * Derives semantic and authored bindings for a generic reference whose
@@ -27,7 +29,7 @@ import {
  */
 export function getAuthoredTypeReferenceBindings(
   typeNode: ts.TypeNode | undefined,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   includeExternalTypes = false,
   baseBindings?: TypeParameterBindings,
 ): TypeParameterBindings | undefined {
@@ -86,12 +88,12 @@ export function getAuthoredTypeReferenceBindings(
  */
 export function getAuthoredHeritageBindings(
   type: ts.Type,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   includeExternalTypes = false,
   baseBindings?: TypeParameterBindings,
 ): TypeParameterBindings | undefined {
-  const symbol = type.aliasSymbol ?? type.getSymbol();
-  const declarations = symbol?.declarations?.filter(
+  const symbol = type.getAliasSymbol() ?? type.getSymbol();
+  const declarations = getDeclarations(symbol).filter(
     (declaration): declaration is ts.InterfaceDeclaration | ts.ClassDeclaration =>
       ts.isInterfaceDeclaration(declaration) || ts.isClassDeclaration(declaration),
   );
@@ -120,7 +122,7 @@ export function getAuthoredHeritageBindings(
 
 function followAuthoredTypeReferenceBindings(
   typeNode: ts.TypeNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   includeExternalTypes: boolean,
   baseBindings: TypeParameterBindings | undefined,
   seenAliases: Set<ts.TypeAliasDeclaration>,
@@ -191,7 +193,7 @@ function followAuthoredTypeReferenceBindings(
 
 function followDeclarationHeritageBindings(
   declaration: ts.InterfaceDeclaration | ts.ClassDeclaration,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   includeExternalTypes: boolean,
   baseBindings: TypeParameterBindings | undefined,
   seenDeclarations: Set<ts.InterfaceDeclaration | ts.ClassDeclaration>,
@@ -233,17 +235,17 @@ function followDeclarationHeritageBindings(
 }
 
 function followHeritageTypeBindings(
-  typeNode: ts.ExpressionWithTypeArguments,
-  checker: ts.TypeChecker,
+  typeNode: ts.HeritageClauseElement,
+  checker: ts.Checker,
   includeExternalTypes: boolean,
   baseBindings: TypeParameterBindings | undefined,
   seenAliases: Set<ts.TypeAliasDeclaration>,
   seenHeritageDeclarations: Set<ts.InterfaceDeclaration | ts.ClassDeclaration>,
 ): TypeParameterBindings | undefined {
-  const symbol = checker.getSymbolAtLocation(typeNode.expression);
+  const symbol = checker.getSymbolAtLocation(getHeritageElementName(typeNode));
   const targetSymbol =
     symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-  const aliasDeclaration = targetSymbol?.declarations?.find(ts.isTypeAliasDeclaration);
+  const aliasDeclaration = getDeclarations(targetSymbol).find(ts.isTypeAliasDeclaration);
   if (aliasDeclaration) {
     if (
       seenAliases.has(aliasDeclaration) ||
@@ -292,7 +294,7 @@ function followHeritageTypeBindings(
     return followedBindings !== baseBindings ? followedBindings : undefined;
   }
 
-  const genericDeclaration = targetSymbol?.declarations?.find(
+  const genericDeclaration = getDeclarations(targetSymbol).find(
     (declaration): declaration is ts.InterfaceDeclaration | ts.ClassDeclaration =>
       ts.isInterfaceDeclaration(declaration) || ts.isClassDeclaration(declaration),
   );
@@ -357,7 +359,7 @@ function followHeritageTypeBindings(
  */
 function referencedDeclarationMembersContainKeyof(
   typeNode: ts.TypeNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   includeExternalTypes: boolean,
   baseBindings: TypeParameterBindings | undefined,
   seenAliases: Set<ts.TypeAliasDeclaration>,
@@ -442,7 +444,7 @@ function referencedDeclarationMembersContainKeyof(
  */
 function declarationMembersContainKeyof(
   declaration: ts.InterfaceDeclaration | ts.ClassDeclaration,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   includeExternalTypes: boolean,
   substitutions: Map<ts.Symbol, ts.TypeNode> | undefined,
 ): boolean {
@@ -458,7 +460,7 @@ function declarationMembersContainKeyof(
       found = true;
       return;
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   for (const member of declaration.members) {
     visit(member);
@@ -469,7 +471,7 @@ function declarationMembersContainKeyof(
 function declarationArgumentsContainKeyof(
   typeArguments: readonly ts.TypeNode[] | undefined,
   typeParameters: readonly ts.TypeParameterDeclaration[] | undefined,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   includeExternalTypes: boolean,
   substitutions: Map<ts.Symbol, ts.TypeNode> | undefined,
 ): boolean {
@@ -477,7 +479,7 @@ function declarationArgumentsContainKeyof(
     typeParameters?.some((parameter, index) =>
       Boolean(
         getPreservableKeyofTypeNode(
-          typeArguments?.[index] ?? parameter.default,
+          typeArguments?.[index] ?? parameter.defaultType,
           checker,
           substitutions,
           includeExternalTypes,

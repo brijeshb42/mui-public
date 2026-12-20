@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import * as ts from '../../ts';
 import { TemplateLiteralNode } from '../../models';
 import type { AnyType } from '../../models';
 import type { TypeResolutionRequest, TypeResolutionSession } from '../typeResolutionTypes';
@@ -25,10 +25,10 @@ export function resolveTemplateLiteralType(
     return undefined;
   }
 
-  const { texts, types } = type as ts.TemplateLiteralType;
+  const templateType = type as ts.TemplateLiteralType;
   return new TemplateLiteralNode(
     typeName,
-    texts,
-    types.map((placeholderType) => session.resolve(placeholderType, undefined)),
+    templateType.texts,
+    templateType.getTypes().map((placeholderType) => session.resolve(placeholderType, undefined)),
   );
 }

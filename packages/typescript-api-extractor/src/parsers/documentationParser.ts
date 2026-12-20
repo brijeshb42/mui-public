@@ -1,6 +1,7 @@
-import ts from 'typescript';
+import * as ts from '../ts';
 import type { DocumentationTag } from '../models';
 import { Documentation } from '../models';
+import { getDeclarations, getValueDeclaration } from './symbolDeclarations';
 
 /**
  * Reads documentation for a symbol, preferring its first declaration's JSDoc and
@@ -9,18 +10,18 @@ import { Documentation } from '../models';
  */
 export function getDocumentationFromSymbol(
   symbol: ts.Symbol | undefined,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): Documentation | undefined {
   if (!symbol) {
     return undefined;
   }
 
-  const decl = symbol.getDeclarations();
-  if (decl) {
-    return getDocumentationFromNode(decl[0]);
+  const declarations = getDeclarations(symbol);
+  if (declarations.length > 0) {
+    return getDocumentationFromNode(declarations[0]);
   }
 
-  const comment = ts.displayPartsToString(symbol.getDocumentationComment(checker));
+  const comment = symbol.getDocumentationComment(checker);
   return comment ? new Documentation(comment) : undefined;
 }
 
@@ -42,8 +43,10 @@ export function getDocumentationFromNode(node: ts.Node): Documentation | undefin
         .map(parseTag);
 
       return new Documentation(
-        commentNode.comment as string | undefined,
-        commentNode.tags?.find((t) => t.tagName.text === 'default')?.comment,
+        ts.getTextOfJSDocComment(commentNode.comment) || undefined,
+        ts.getTextOfJSDocComment(
+          commentNode.tags?.find((t) => t.tagName.text === 'default')?.comment,
+        ) || undefined,
         getVisibilityFromJSDoc(commentNode),
         tags ?? [],
       );
@@ -60,13 +63,19 @@ export function getDocumentationFromNode(node: ts.Node): Documentation | undefin
  */
 export function getParameterDocumentationFromSymbol(
   parameterSymbol: ts.Symbol,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): Documentation | undefined {
-  const summary = ts
-    .displayPartsToString(parameterSymbol.getDocumentationComment(checker))
-    .replace(/^[\s-*:]*/, '');
-
-  const declaration = parameterSymbol.valueDeclaration;
+  const declaration = getValueDeclaration(parameterSymbol);
+  // The checker's documentation comment drops the `{@link}` around a link target, so the
+  // comment is read from the parameter's own JSDoc and its `@param` tag where there is one.
+  const comment = declaration
+    ? ts
+        .getJSDocCommentsAndTags(declaration)
+        .map((doc) => ts.getTextOfJSDocComment(doc.comment))
+        .filter(Boolean)
+        .join('\n')
+    : parameterSymbol.getDocumentationComment(checker);
+  const summary = comment.replace(/^[\s-*:]*/, '');
   const jsDocTags = declaration ? ts.getJSDocTags(declaration) : [];
   const docTags = jsDocTags.filter((tag) => tag.tagName.text !== 'param').map(parseTag);
   const visibility = getVisibilityFromTagNames(jsDocTags.map((tag) => tag.tagName.text));
@@ -109,7 +118,7 @@ function parseTag(tag: ts.JSDocTag): DocumentationTag {
   if (ts.isJSDocTypeTag(tag)) {
     return {
       name: tag.tagName.text,
-      value: tag.typeExpression?.type.getText(),
+      value: (tag.typeExpression as ts.JSDocTypeExpression | undefined)?.type.getText(),
     };
   }
 

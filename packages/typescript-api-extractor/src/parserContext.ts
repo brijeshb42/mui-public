@@ -1,4 +1,4 @@
-import type ts from 'typescript';
+import type * as ts from './ts';
 import type { ParserContext, TypeOperatorOutputMode } from './parser';
 
 /**

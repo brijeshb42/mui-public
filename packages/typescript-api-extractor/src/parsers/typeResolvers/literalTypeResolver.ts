@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import * as ts from '../../ts';
 import { LiteralNode } from '../../models';
 import type { AnyType } from '../../models';
 import { getDocumentationFromSymbol } from '../documentationParser';
@@ -19,11 +19,11 @@ export function resolveLiteralType(
 
   const { checker } = session.context;
 
-  if (type.isLiteral()) {
+  if (type.isLiteralType() && !type.isBooleanLiteralType()) {
     return new LiteralNode(
-      type.isStringLiteral() ? `"${type.value}"` : type.value,
+      type.isStringLiteralType() ? `"${type.value}"` : type.value,
       typeName,
-      getDocumentationFromSymbol(type.symbol, checker),
+      getDocumentationFromSymbol(type.getSymbol(), checker),
     );
   }
 

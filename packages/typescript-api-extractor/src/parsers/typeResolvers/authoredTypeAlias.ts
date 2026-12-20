@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import * as ts from '../../ts';
 import { TypeName, withTypeName } from '../../models';
 import type { AnyType } from '../../models';
 import type { ScopedParserContext } from '../../parserContext';
@@ -18,6 +18,7 @@ import {
   unwrapReadonlyContainerTypeNode,
 } from './typeOperatorTypeNodes';
 import { getReferencedTypeAliasDeclaration } from './referencedTypeAlias';
+import { getDeclarations } from '../symbolDeclarations';
 
 interface AuthoredTypeAliasReference {
   declaration: ts.TypeAliasDeclaration;
@@ -67,7 +68,7 @@ export function resolveAuthoredKeyofAlias(
   request: TypeResolutionRequest,
   session: TypeResolutionSession,
 ): AnyType | undefined {
-  const semanticDeclaration = request.type.aliasSymbol?.declarations?.find(
+  const semanticDeclaration = getDeclarations(request.type.getAliasSymbol()).find(
     ts.isTypeAliasDeclaration,
   );
   const authoredSourceFile =
@@ -411,13 +412,13 @@ function findLocalTypeAliasDeclaration(typeNode: ts.TypeNode): ts.TypeAliasDecla
   return undefined;
 }
 
-function canCollapseAuthoredKeyofAlias(type: ts.Type, checker: ts.TypeChecker): boolean {
+function canCollapseAuthoredKeyofAlias(type: ts.Type, checker: ts.Checker): boolean {
   return (
     checker.isArrayType(type) ||
     checker.isTupleType(type) ||
     Boolean(type.flags & ts.TypeFlags.Object) ||
-    type.isUnion() ||
-    type.isIntersection() ||
+    type.isUnionType() ||
+    type.isIntersectionType() ||
     (type.flags &
       (ts.TypeFlags.Any |
         ts.TypeFlags.Unknown |
@@ -438,7 +439,7 @@ function canCollapseAuthoredKeyofAlias(type: ts.Type, checker: ts.TypeChecker): 
 
 function analyzeCheckerAliasReplay(
   declaration: ts.TypeAliasDeclaration,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   includeExternalTypes = false,
   seen: Set<ts.TypeAliasDeclaration> = new Set(),
 ): CheckerAliasReplayAnalysis {
@@ -502,7 +503,7 @@ function analyzeCheckerAliasReplay(
 
 function concreteAliasReplaysKeyofObjectArgument(
   declaration: ts.TypeAliasDeclaration,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   includeExternalTypes: boolean,
 ): boolean {
   if (declaration.typeParameters?.length) {
@@ -520,7 +521,7 @@ function concreteAliasReplaysKeyofObjectArgument(
   const substitutions = new Map<ts.Symbol, ts.TypeNode>();
   for (let index = 0; index < (target.typeParameters?.length ?? 0); index += 1) {
     const parameter = target.typeParameters![index]!;
-    const argument = reference.typeArguments[index] ?? parameter.default;
+    const argument = reference.typeArguments[index] ?? parameter.defaultType;
     if (
       !argument ||
       !containsKeyofTypeOperatorOrAlias(argument, checker, new Set(), includeExternalTypes)
@@ -528,7 +529,7 @@ function concreteAliasReplaysKeyofObjectArgument(
       continue;
     }
     for (const symbol of [
-      checker.getTypeAtLocation(parameter).symbol,
+      checker.getTypeAtLocation(parameter).getSymbol(),
       checker.getSymbolAtLocation(parameter.name),
     ]) {
       if (symbol) {
@@ -546,12 +547,12 @@ function concreteAliasReplaysKeyofObjectArgument(
 
 function getGenericObjectDeclaration(
   typeNode: ts.TypeReferenceNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): ts.TypeAliasDeclaration | ts.InterfaceDeclaration | undefined {
   const symbol = checker.getSymbolAtLocation(typeNode.typeName);
   const targetSymbol =
     symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-  return targetSymbol?.declarations?.find(
+  return getDeclarations(targetSymbol).find(
     (declaration): declaration is ts.TypeAliasDeclaration | ts.InterfaceDeclaration =>
       (ts.isTypeAliasDeclaration(declaration) &&
         ts.isTypeLiteralNode(unwrapParenthesizedTypeNode(declaration.type))) ||
@@ -562,7 +563,7 @@ function getGenericObjectDeclaration(
 /** Returns the alias named by authored reference syntax, following import aliases. */
 function getTypeAliasReferenceFromTypeNode(
   typeNode: ts.TypeNode | undefined,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): AuthoredTypeAliasReference | undefined {
   if (!typeNode) {
     return undefined;
@@ -579,8 +580,8 @@ function getTypeAliasReferenceFromTypeNode(
 
 /** Returns TypeScript's retained alias identity when no authored reference is available. */
 function getSemanticTypeAliasReference(type: ts.Type): AuthoredTypeAliasReference | undefined {
-  const declaration = type.aliasSymbol?.declarations?.find(ts.isTypeAliasDeclaration);
-  return declaration ? { declaration, typeArguments: type.aliasTypeArguments } : undefined;
+  const declaration = getDeclarations(type.getAliasSymbol()).find(ts.isTypeAliasDeclaration);
+  return declaration ? { declaration, typeArguments: type.getAliasTypeArguments() } : undefined;
 }
 
 /**
@@ -607,7 +608,7 @@ function getTypeAliasParameterSubstitutions(
 
 function getAuthoredAliasReference(
   { type, typeNode }: TypeResolutionRequest,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): AuthoredTypeAliasReference | undefined {
   const authoredReference = getTypeAliasReferenceFromTypeNode(typeNode, checker);
   if (authoredReference) {
@@ -623,14 +624,15 @@ function getOuterAliasTypeName(
   { type, typeName }: TypeResolutionRequest,
   referencedDeclaration: ts.TypeAliasDeclaration,
 ): TypeName | undefined {
-  const semanticDeclaration = type.aliasSymbol?.declarations?.find(ts.isTypeAliasDeclaration);
-  if (!type.aliasSymbol || !semanticDeclaration || semanticDeclaration === referencedDeclaration) {
+  const aliasSymbol = type.getAliasSymbol();
+  const semanticDeclaration = getDeclarations(aliasSymbol).find(ts.isTypeAliasDeclaration);
+  if (!aliasSymbol || !semanticDeclaration || semanticDeclaration === referencedDeclaration) {
     return typeName;
   }
 
   const typeArgumentCount = semanticDeclaration.typeParameters?.length ?? 0;
   return new TypeName(
-    type.aliasSymbol.name,
+    aliasSymbol.name,
     typeName?.namespaces,
     typeArgumentCount > 0 ? typeName?.typeArguments?.slice(0, typeArgumentCount) : undefined,
   );

@@ -1,4 +1,4 @@
-import type ts from 'typescript';
+import type * as ts from '../ts';
 import { ExportNode, TypeName, withTypeName } from '../models';
 import type { AnyType } from '../models';
 import { ParserError } from '../ParserError';
@@ -8,6 +8,7 @@ import { getDocumentationFromSymbol } from './documentationParser';
 import { resolveExportDescriptors } from './exportDescriptors';
 import type { ExportDescriptor } from './exportDescriptors';
 import { resolveType } from './typeResolver';
+import { getDeclarations } from './symbolDeclarations';
 
 /**
  * Converts one TypeScript module export symbol into output `ExportNode`s.
@@ -74,7 +75,7 @@ function createExportNodesFromDescriptor(
 ): ExportNode[] | undefined {
   return runWithSymbolScopes(parserContext, descriptor.symbolScope, () => {
     try {
-      const sourceNode = descriptor.typeNode ?? descriptor.symbol.declarations?.[0];
+      const sourceNode = descriptor.typeNode ?? getDeclarations(descriptor.symbol)[0];
 
       return parserContext.runWithSourceNodeScope(sourceNode, () => {
         let parsedType = resolveType(descriptor.getType(), descriptor.typeNode, parserContext);

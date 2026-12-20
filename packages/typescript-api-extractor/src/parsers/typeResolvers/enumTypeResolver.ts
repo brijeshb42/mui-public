@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import * as ts from '../../ts';
 import type { ScopedParserContext } from '../../parserContext';
 import { EnumNode, EnumMember, IntrinsicNode } from '../../models';
 import type { AnyType } from '../../models';
@@ -20,10 +20,10 @@ export function resolveEnumLikeType(
     return undefined;
   }
 
-  let symbol = type.aliasSymbol ?? type.getSymbol();
-  if ('value' in type) {
+  let symbol = type.getAliasSymbol() ?? type.getSymbol();
+  if (type.isLiteralType()) {
     // Edge case: when an enum has one member only, type.getSymbol() returns the symbol of the member.
-    symbol = symbol?.parent;
+    symbol = symbol?.getParent();
   }
 
   if (!symbol) {
@@ -47,7 +47,7 @@ function buildEnumNodeFromSymbol(symbol: ts.Symbol, context: ScopedParserContext
         const memberType = checker.getTypeOfSymbol(memberSymbol);
 
         return new EnumMember(
-          memberSymbol.getName(),
+          memberSymbol.name,
           (memberType as any).value,
           getDocumentationFromSymbol(memberSymbol, checker),
         );
@@ -58,7 +58,7 @@ function buildEnumNodeFromSymbol(symbol: ts.Symbol, context: ScopedParserContext
       const namespaces = getTypeNamespaces(symbolType);
 
       return new EnumNode(
-        new TypeName(symbol.getName(), namespaces.length > 0 ? namespaces : undefined),
+        new TypeName(symbol.name, namespaces.length > 0 ? namespaces : undefined),
         members,
         getDocumentationFromSymbol(symbol, checker),
       );

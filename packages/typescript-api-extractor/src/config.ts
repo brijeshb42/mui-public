@@ -1,31 +1,17 @@
-import ts from 'typescript';
-import fs from 'node:fs';
 import path from 'node:path';
+import { formatDiagnostics } from 'typescript/sync';
+import { getApi } from './typescriptApi';
 
 /**
- * Loads and parses a `tsconfig` file and returns a `ts.CompilerOptions` object
+ * Loads and parses a `tsconfig` file and returns its compiler options and file names.
  * @param tsConfigPath The location for a `tsconfig.json` file
  */
 export function loadConfig(tsConfigPath: string) {
-  const resolvedConfigPath = path.resolve(tsConfigPath);
-  const projectDirectory = path.dirname(resolvedConfigPath);
-
-  const { config, error } = ts.readConfigFile(tsConfigPath, (filePath) =>
-    fs.readFileSync(filePath).toString(),
-  );
-
-  if (error) {
-    throw error;
-  }
-
-  const { options, errors, fileNames } = ts.parseJsonConfigFileContent(
-    config,
-    ts.sys,
-    projectDirectory,
-  );
+  const api = getApi();
+  const { options, errors, fileNames } = api.parseConfigFile(path.resolve(tsConfigPath));
 
   if (errors.length > 0) {
-    throw errors[0];
+    throw new Error(formatDiagnostics([errors[0]], api));
   }
 
   return { options, fileNames };

@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import * as ts from '../../ts';
 import { TupleNode } from '../../models';
 import type { AnyType } from '../../models';
 import {
@@ -17,6 +17,7 @@ import {
   unwrapParenthesizedTypeNode,
   unwrapReadonlyContainerTypeNode,
 } from './typeOperatorTypeNodes';
+import { getDeclarations } from '../symbolDeclarations';
 
 /**
  * Resolves tuples while mapping expanded semantic elements back to authored tuple syntax.
@@ -36,7 +37,7 @@ export function resolveTupleType(
     return undefined;
   }
 
-  const elementTypes = (type as ts.TupleType).typeArguments ?? [];
+  const elementTypes = checker.getTypeArguments(type as ts.TupleTypeReference);
   const nestedPlanCache = createTupleElementSelectionPlanCache();
   const syntaxPlan = buildTupleElementSelectionPlan(
     typeNode,
@@ -90,7 +91,7 @@ function isReadonlyTupleType(type: ts.Type, typeNode: ts.TypeNode | undefined): 
 
 function resolveTupleElementSyntax(
   selection: TupleElementSelection | undefined,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   typeParameterSubstitutions?: Map<ts.Symbol, ts.Type>,
   typeParameterTypeNodeSubstitutions?: Map<ts.Symbol, ts.TypeNode>,
   includeExternalTypes = false,
@@ -249,7 +250,7 @@ function getTupleSourceBindingsKey(
 ): string {
   return [...(typeNodeSubstitutions ?? [])]
     .map(([symbol, typeNode]) => {
-      const declaration = symbol.declarations?.[0];
+      const declaration = getDeclarations(symbol)[0];
       const declarationLocation = declaration ? getNodeIdentityKey(declaration) : symbol.name;
       return `${declarationLocation}=${getNodeIdentityKey(typeNode)}`;
     })
@@ -316,7 +317,7 @@ function createTupleElementSelectionPlanCache(): TupleElementSelectionPlanCache 
 function getCachedTupleElementSelectionPlan(
   tupleTypeNode: ts.TupleTypeNode,
   semanticElementCount: number,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   typeParameterSubstitutions: Map<ts.Symbol, ts.Type> | undefined,
   typeParameterTypeNodeSubstitutions: Map<ts.Symbol, ts.TypeNode> | undefined,
   includeExternalTypes: boolean,
@@ -361,7 +362,7 @@ function getTupleSourceSemanticBindingsKey(
         cache.nextSemanticTypeId += 1;
         cache.semanticTypeIds.set(type, typeId);
       }
-      const declaration = symbol.declarations?.[0];
+      const declaration = getDeclarations(symbol)[0];
       const symbolLocation = declaration ? getNodeIdentityKey(declaration) : symbol.name;
       return `${symbolLocation}=${typeId}`;
     })
@@ -385,7 +386,7 @@ function getTupleSourceSemanticBindingsKey(
 function buildTupleElementSelectionPlan(
   typeNode: ts.TypeNode | undefined,
   semanticElementCount: number,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   typeParameterSubstitutions?: Map<ts.Symbol, ts.Type>,
   typeParameterTypeNodeSubstitutions?: Map<ts.Symbol, ts.TypeNode>,
   includeExternalTypes = false,
@@ -466,7 +467,7 @@ function expandTupleElementSelections(
  */
 function getKnownTupleElementWidth(
   typeNode: ts.TypeNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   typeParameterSubstitutions: Map<ts.Symbol, ts.Type> | undefined,
   typeParameterTypeNodeSubstitutions: Map<ts.Symbol, ts.TypeNode> | undefined,
   includeExternalTypes: boolean,
@@ -535,7 +536,7 @@ interface TupleTypeNodeSource {
  */
 function getTupleTypeNodeSource(
   typeNode: ts.TypeNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   typeParameterSubstitutions: Map<ts.Symbol, ts.Type> | undefined,
   typeParameterTypeNodeSubstitutions: Map<ts.Symbol, ts.TypeNode> | undefined,
   includeExternalTypes: boolean,

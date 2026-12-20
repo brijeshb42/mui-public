@@ -1,5 +1,6 @@
-import ts from 'typescript';
+import * as ts from '../ts';
 import type { DeclarationSpaces } from '../models';
+import { getDeclarations } from './symbolDeclarations';
 
 /**
  * Determines which declaration spaces an export occupies. See
@@ -12,10 +13,7 @@ import type { DeclarationSpaces } from '../models';
  * `SymbolFlags.Module`, because the binder also sets that flag for expando
  * assignments (`fn.extra = ...`).
  */
-export function getDeclarationSpaces(
-  symbol: ts.Symbol,
-  checker: ts.TypeChecker,
-): DeclarationSpaces {
+export function getDeclarationSpaces(symbol: ts.Symbol, checker: ts.Checker): DeclarationSpaces {
   const chain = getAliasChain(symbol, checker);
   const flags = getCombinedFlags(chain);
 
@@ -32,7 +30,7 @@ export function getDeclarationSpaces(
  * not merged onto a function or variable. A function or variable is dropped
  * along with any namespace merged onto it, since only its value would remain.
  */
-export function isRetainedWithoutValue(symbol: ts.Symbol, checker: ts.TypeChecker): boolean {
+export function isRetainedWithoutValue(symbol: ts.Symbol, checker: ts.Checker): boolean {
   const chain = getAliasChain(symbol, checker);
   const flags = getCombinedFlags(chain);
   if (flags & ts.SymbolFlags.Type) {
@@ -53,7 +51,7 @@ export function isRetainedWithoutValue(symbol: ts.Symbol, checker: ts.TypeChecke
  */
 function isNamespaceSymbol(symbol: ts.Symbol): boolean {
   return (
-    symbol.declarations?.some(
+    getDeclarations(symbol).some(
       (declaration) =>
         ts.isModuleDeclaration(declaration) ||
         ts.isNamespaceImport(declaration) ||
@@ -62,7 +60,7 @@ function isNamespaceSymbol(symbol: ts.Symbol): boolean {
   );
 }
 
-function getAliasChain(symbol: ts.Symbol, checker: ts.TypeChecker): ts.Symbol[] {
+function getAliasChain(symbol: ts.Symbol, checker: ts.Checker): ts.Symbol[] {
   const chain: ts.Symbol[] = [];
   let current: ts.Symbol | undefined = symbol;
   while (current && !chain.includes(current)) {

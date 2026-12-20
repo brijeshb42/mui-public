@@ -54,7 +54,7 @@ it('classifies a re-exported JSON default import as a plain value', () => {
         [filePath]: "import data from './data.json';\n\nexport { data };",
         '/virtual/data.json': '{ "value": 1 }',
       },
-      { resolveJsonModule: true, esModuleInterop: true },
+      { resolveJsonModule: true },
     ),
   );
 
@@ -147,15 +147,12 @@ it('reads a default import of an `export =` module from the assignment itself', 
   const filePath = '/virtual/export-equals-default.ts';
   const moduleDefinition = parseFromProgram(
     filePath,
-    createInMemoryProgram(
-      {
-        [filePath]: "import legacy from './legacy';\n\nexport { legacy };",
-        '/virtual/c.ts': "export class C {\n  id = 'c';\n}",
-        '/virtual/impl.ts': "import { C } from './c';\n\nexport type { C as default };",
-        '/virtual/legacy.ts': "import * as impl from './impl';\n\nexport = impl;",
-      },
-      { esModuleInterop: true },
-    ),
+    createInMemoryProgram({
+      [filePath]: "import legacy from './legacy';\n\nexport { legacy };",
+      '/virtual/c.ts': "export class C {\n  id = 'c';\n}",
+      '/virtual/impl.ts': "import { C } from './c';\n\nexport type { C as default };",
+      '/virtual/legacy.ts': "import * as impl from './impl';\n\nexport = impl;",
+    }),
   );
 
   // The synthetic default is the assigned module object, not its own `default`

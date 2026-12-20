@@ -1,7 +1,7 @@
 import path from 'node:path';
-import ts from 'typescript';
+import * as ts from '../../ts';
 import { describe, expect, it } from 'vitest';
-import { loadConfig, parseFromProgram } from '../../index';
+import { createProgram, loadConfig, parseFromProgram } from '../../index';
 import type { ParserOptions } from '../../index';
 import { createInMemoryProgram } from '../../../test/support/inMemoryProgram';
 
@@ -11,7 +11,7 @@ const propertyCountLimitInput = path.join(
   fixturesDir,
   'object-property-count-limit-scope/input.tsx',
 );
-const program = ts.createProgram(
+const program = createProgram(
   [mappedAliasFiniteKeyInput, propertyCountLimitInput],
   loadConfig(path.resolve(__dirname, '../../../test/tsconfig.json')).options,
 );

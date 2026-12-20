@@ -32,18 +32,6 @@
 														"types": [
 															{
 																"kind": "literal",
-																"value": "\"symbol\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"object\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"div\""
-															},
-															{
-																"kind": "literal",
 																"value": "\"a\""
 															},
 															{
@@ -53,6 +41,18 @@
 															{
 																"kind": "literal",
 																"value": "\"address\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"animate\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"animateMotion\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"animateTransform\""
 															},
 															{
 																"kind": "literal",
@@ -120,7 +120,15 @@
 															},
 															{
 																"kind": "literal",
+																"value": "\"circle\""
+															},
+															{
+																"kind": "literal",
 																"value": "\"cite\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"clipPath\""
 															},
 															{
 																"kind": "literal",
@@ -148,7 +156,15 @@
 															},
 															{
 																"kind": "literal",
+																"value": "\"defs\""
+															},
+															{
+																"kind": "literal",
 																"value": "\"del\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"desc\""
 															},
 															{
 																"kind": "literal",
@@ -164,6 +180,10 @@
 															},
 															{
 																"kind": "literal",
+																"value": "\"div\""
+															},
+															{
+																"kind": "literal",
 																"value": "\"dl\""
 															},
 															{
@@ -172,379 +192,15 @@
 															},
 															{
 																"kind": "literal",
+																"value": "\"ellipse\""
+															},
+															{
+																"kind": "literal",
 																"value": "\"em\""
 															},
 															{
 																"kind": "literal",
 																"value": "\"embed\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"fieldset\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"figcaption\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"figure\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"footer\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"form\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"h1\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"h2\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"h3\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"h4\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"h5\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"h6\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"head\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"header\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"hgroup\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"hr\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"html\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"i\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"iframe\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"img\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"input\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"ins\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"kbd\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"keygen\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"label\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"legend\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"li\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"link\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"main\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"map\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"mark\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"menu\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"menuitem\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"meta\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"meter\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"nav\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"noindex\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"noscript\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"ol\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"optgroup\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"option\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"output\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"p\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"param\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"picture\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"pre\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"progress\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"q\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"rp\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"rt\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"ruby\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"s\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"samp\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"search\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"slot\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"script\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"section\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"select\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"small\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"source\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"span\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"strong\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"style\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"sub\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"summary\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"sup\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"table\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"template\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"tbody\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"td\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"textarea\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"tfoot\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"th\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"thead\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"time\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"title\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"tr\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"track\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"u\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"ul\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"var\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"video\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"wbr\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"webview\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"svg\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"animate\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"animateMotion\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"animateTransform\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"circle\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"clipPath\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"defs\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"desc\""
-															},
-															{
-																"kind": "literal",
-																"value": "\"ellipse\""
 															},
 															{
 																"kind": "literal",
@@ -648,7 +304,23 @@
 															},
 															{
 																"kind": "literal",
+																"value": "\"fieldset\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"figcaption\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"figure\""
+															},
+															{
+																"kind": "literal",
 																"value": "\"filter\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"footer\""
 															},
 															{
 																"kind": "literal",
@@ -656,11 +328,99 @@
 															},
 															{
 																"kind": "literal",
+																"value": "\"form\""
+															},
+															{
+																"kind": "literal",
 																"value": "\"g\""
 															},
 															{
 																"kind": "literal",
+																"value": "\"h1\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"h2\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"h3\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"h4\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"h5\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"h6\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"head\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"header\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"hgroup\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"hr\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"html\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"i\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"iframe\""
+															},
+															{
+																"kind": "literal",
 																"value": "\"image\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"img\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"input\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"ins\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"kbd\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"keygen\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"label\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"legend\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"li\""
 															},
 															{
 																"kind": "literal",
@@ -672,6 +432,22 @@
 															},
 															{
 																"kind": "literal",
+																"value": "\"link\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"main\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"map\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"mark\""
+															},
+															{
+																"kind": "literal",
 																"value": "\"marker\""
 															},
 															{
@@ -680,11 +456,67 @@
 															},
 															{
 																"kind": "literal",
+																"value": "\"menu\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"menuitem\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"meta\""
+															},
+															{
+																"kind": "literal",
 																"value": "\"metadata\""
 															},
 															{
 																"kind": "literal",
+																"value": "\"meter\""
+															},
+															{
+																"kind": "literal",
 																"value": "\"mpath\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"nav\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"noindex\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"noscript\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"object\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"ol\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"optgroup\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"option\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"output\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"p\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"param\""
 															},
 															{
 																"kind": "literal",
@@ -696,11 +528,27 @@
 															},
 															{
 																"kind": "literal",
+																"value": "\"picture\""
+															},
+															{
+																"kind": "literal",
 																"value": "\"polygon\""
 															},
 															{
 																"kind": "literal",
 																"value": "\"polyline\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"pre\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"progress\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"q\""
 															},
 															{
 																"kind": "literal",
@@ -712,7 +560,59 @@
 															},
 															{
 																"kind": "literal",
+																"value": "\"rp\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"rt\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"ruby\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"s\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"samp\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"script\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"search\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"section\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"select\""
+															},
+															{
+																"kind": "literal",
 																"value": "\"set\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"slot\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"small\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"source\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"span\""
 															},
 															{
 																"kind": "literal",
@@ -720,7 +620,51 @@
 															},
 															{
 																"kind": "literal",
+																"value": "\"strong\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"style\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"sub\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"summary\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"sup\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"svg\""
+															},
+															{
+																"kind": "literal",
 																"value": "\"switch\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"symbol\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"table\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"tbody\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"td\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"template\""
 															},
 															{
 																"kind": "literal",
@@ -732,7 +676,47 @@
 															},
 															{
 																"kind": "literal",
+																"value": "\"textarea\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"tfoot\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"th\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"thead\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"time\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"title\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"tr\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"track\""
+															},
+															{
+																"kind": "literal",
 																"value": "\"tspan\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"u\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"ul\""
 															},
 															{
 																"kind": "literal",
@@ -740,7 +724,23 @@
 															},
 															{
 																"kind": "literal",
+																"value": "\"var\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"video\""
+															},
+															{
+																"kind": "literal",
 																"value": "\"view\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"wbr\""
+															},
+															{
+																"kind": "literal",
+																"value": "\"webview\""
 															}
 														]
 													},

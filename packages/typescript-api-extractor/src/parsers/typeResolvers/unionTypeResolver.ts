@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import * as ts from '../../ts';
 import { UnionNode } from '../../models';
 import type { AnyType } from '../../models';
 import type { ScopedParserContext } from '../../parserContext';
@@ -23,6 +23,8 @@ import {
   getKeyofResultTypeFromSyntax,
 } from './typeOperatorTypeResolver';
 import { getReferencedTypeAliasDeclaration } from './referencedTypeAlias';
+import { getDeclarations } from '../symbolDeclarations';
+import { getTypeFromTypeNode } from '../syntaxUtils';
 
 /**
  * Resolves unions while preserving authored member order and source-only operator syntax.
@@ -36,7 +38,7 @@ export function resolveUnionTypeNode(
   session: TypeResolutionSession,
 ): AnyType | undefined {
   const { type, typeName, typeNode } = request;
-  if (!type.isUnion()) {
+  if (!type.isUnionType()) {
     return undefined;
   }
 
@@ -119,8 +121,8 @@ function resolveToUnionTypeNode(
 ): AuthoredUnionSource | undefined {
   const { checker, includeExternalTypes } = session.context;
   // Only resolve if the type actually resolves to a union
-  const resolvedType = checker.getTypeFromTypeNode(typeNode);
-  if (!resolvedType.isUnion()) {
+  const resolvedType = getTypeFromTypeNode(typeNode, checker);
+  if (!resolvedType.isUnionType()) {
     return undefined;
   }
 
@@ -171,22 +173,20 @@ function resolveUnionType(
     typeNode = unwrapParenthesizedTypeNode(typeNode);
   }
 
-  let memberTypes: ts.Type[] = type.types;
+  let memberTypes: readonly ts.Type[] = type.getTypes();
   const result: AnyType[] = [];
 
-  // @ts-expect-error - Internal API
-  if (type.origin?.isUnion()) {
-    // If a union type contains another union, `type.types` will contain the flattened types.
-    // To resolve the original union type, we need to use the internal `type.origin.types`.
+  const origin = type.getOrigin();
+  if (origin?.isUnionType()) {
+    // If a union type contains another union, `type.getTypes()` will contain the flattened types.
+    // To resolve the original union type, we need to use the types of its origin.
     // For example, given the types:
     // type U1 = string | number;
     // type U2 = U1 | boolean;
-    // The `type.types` will contain [string, number, boolean], but we
+    // `type.getTypes()` will contain [string, number, boolean], but we
     // need to resolve the original union type [U1, boolean] to get the correct type nodes.
-    // `type.origin.types` will contain [U1, boolean].
-
-    // @ts-expect-error - Internal API
-    memberTypes = type.origin.types;
+    // The origin's types will contain [U1, boolean].
+    memberTypes = origin.getTypes();
   }
 
   // If there's no provided type node or it's is not a union,
@@ -251,7 +251,7 @@ function resolveUnionType(
       const operatorNode = getKeyofTypeOperatorNode(node);
       const nodeType = operatorNode
         ? getKeyofResultTypeFromSyntax(operatorNode, context)
-        : checker.getTypeFromTypeNode(node);
+        : getTypeFromTypeNode(node, checker);
       if (
         orderOnly &&
         node === authoredNode &&
@@ -260,7 +260,7 @@ function resolveUnionType(
         const orderedMembers = resolveOrderOnlyCompositeMembers(
           nodeType,
           memberTypes,
-          type.types,
+          type.getTypes(),
           usedMemberTypes,
           context,
           resolve,
@@ -276,7 +276,7 @@ function resolveUnionType(
               node,
               nodeType,
               memberTypes,
-              type.types,
+              type.getTypes(),
               usedMemberTypes,
               context,
               resolve,
@@ -290,7 +290,7 @@ function resolveUnionType(
         node,
         nodeType,
         memberTypes,
-        type.types,
+        type.getTypes(),
         usedMemberTypes,
         context,
         resolve,
@@ -403,11 +403,13 @@ function getAliasTypeParameterSubstitutions(
 function getAuthoredUnionAlias(
   type: ts.UnionType,
   typeNode: ts.TypeNode | undefined,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): { declaration: ts.TypeAliasDeclaration; typeArguments?: readonly ts.Type[] } | undefined {
-  const semanticDeclaration = type.aliasSymbol?.declarations?.find(ts.isTypeAliasDeclaration);
+  const semanticDeclaration = getDeclarations(type.getAliasSymbol()).find(
+    ts.isTypeAliasDeclaration,
+  );
   if (semanticDeclaration && ts.isUnionTypeNode(semanticDeclaration.type)) {
-    return { declaration: semanticDeclaration, typeArguments: type.aliasTypeArguments };
+    return { declaration: semanticDeclaration, typeArguments: type.getAliasTypeArguments() };
   }
 
   const unwrappedTypeNode = typeNode ? unwrapParenthesizedTypeNode(typeNode) : undefined;
@@ -423,16 +425,17 @@ function getAuthoredUnionAlias(
 
   return {
     declaration,
-    typeArguments: typeArguments?.map((argument) => checker.getTypeFromTypeNode(argument)),
+    typeArguments: typeArguments?.map((argument) => getTypeFromTypeNode(argument, checker)),
   };
 }
 
 function isClosedGeneric(type1: ts.Type, type2: ts.Type): boolean {
-  if (!('target' in type1)) {
+  if (!type1.isTypeReference()) {
     return false;
   }
 
-  return type1.target === type2 || ('target' in type2 && type1.target === type2.target);
+  const target = type1.getTarget();
+  return target === type2 || (type2.isTypeReference() && target === type2.getTarget());
 }
 
 function resolveSubstitutedUnionMember(
@@ -445,7 +448,7 @@ function resolveSubstitutedUnionMember(
   resolve: ResolveTypeInContext,
 ): AnyType | undefined {
   if (
-    !nodeType.isUnion() ||
+    !nodeType.isUnionType() ||
     !selectCompositeMemberTypes(
       nodeType,
       memberTypes,
@@ -528,9 +531,9 @@ function selectCompositeMemberTypes(
   memberTypes: readonly ts.Type[],
   normalizedMemberTypes: readonly ts.Type[],
   usedMemberTypes: Set<ts.Type>,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): ts.Type[] | undefined {
-  const unionMembers = nodeType.isUnion() ? new Set(nodeType.types) : undefined;
+  const unionMembers = nodeType.isUnionType() ? new Set(nodeType.getTypes()) : undefined;
   const containsMember = (memberType: ts.Type) =>
     unionMembers
       ? unionMembers.has(memberType)
@@ -544,7 +547,7 @@ function selectCompositeMemberTypes(
 
   const selectedTypes: ts.Type[] = [];
   for (const memberType of memberTypes) {
-    const covered = memberType.isUnion()
+    const covered = memberType.isUnionType()
       ? areSemanticTypesEquivalent(nodeType, memberType, checker)
       : containsMember(memberType);
     if (!covered) {

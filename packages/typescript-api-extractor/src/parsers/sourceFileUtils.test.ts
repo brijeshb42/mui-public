@@ -1,5 +1,6 @@
-import ts from 'typescript';
+import * as ts from '../ts';
 import { expect, it } from 'vitest';
+import { getApi } from '../typescriptApi';
 import {
   declarationHasNodeModulesPathSegment,
   hasNodeModulesPathSegment,
@@ -8,12 +9,7 @@ import {
 } from './sourceFileUtils';
 
 function createTypeAliasSourceFile(fileName: string) {
-  const sourceFile = ts.createSourceFile(
-    fileName,
-    'type Value = string;',
-    ts.ScriptTarget.Latest,
-    true,
-  );
+  const { sourceFile } = getApi().createSourceFile(fileName, 'type Value = string;');
   const declaration = sourceFile.statements[0];
   if (!declaration || !ts.isTypeAliasDeclaration(declaration)) {
     throw new Error('Expected a type alias declaration');

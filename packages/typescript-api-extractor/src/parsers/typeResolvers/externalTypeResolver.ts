@@ -1,5 +1,5 @@
 import path from 'node:path';
-import ts from 'typescript';
+import * as ts from '../../ts';
 import { ExternalTypeNode, IntrinsicNode } from '../../models';
 import type { AnyType, ExternalTypeSource } from '../../models';
 import { TypeName } from '../../models/typeName';
@@ -7,6 +7,7 @@ import { isInternalSymbolName } from '../common';
 import { getNodeModulesPackageName, isNodeModulesDeclaration } from '../sourceFileUtils';
 import type { TypeResolutionRequest, TypeResolutionSession } from '../typeResolutionTypes';
 import { resolveImportAlias } from './referencedTypeAlias';
+import { getDeclarations } from '../symbolDeclarations';
 
 const allowedBuiltInTsTypes = new Set([
   'Pick',
@@ -62,13 +63,16 @@ export function resolveExternalType(
     return undefined;
   }
   const authoredExternalAlias = getExternalTypeAlias(typeNode, checker);
-  const isSemanticTypeExternal = isSymbolExternal(type.aliasSymbol ?? type.getSymbol(), checker);
+  const isSemanticTypeExternal = isSymbolExternal(
+    type.getAliasSymbol() ?? type.getSymbol(),
+    checker,
+  );
 
   // Array and tuple identity is a semantic checker fact and remains stable
   // across TypeScript versions and path separators. Let the dedicated
   // container resolvers handle built-in and local containers, but retain opaque
   // external aliases whose declarations merely happen to resolve to a container.
-  const hasSemanticExternalAlias = type.aliasSymbol != null && isSemanticTypeExternal;
+  const hasSemanticExternalAlias = type.getAliasSymbol() != null && isSemanticTypeExternal;
   if (
     (checker.isArrayType(type) || checker.isTupleType(type)) &&
     !authoredExternalAlias &&
@@ -89,7 +93,7 @@ export function resolveExternalType(
   // When a type is an external alias (e.g., `Point` from a package that wraps `{ x, y }`),
   // TypeScript preserves the aliasSymbol. Use the alias name to preserve the author's intent.
   const resolvedSymbol = type.getSymbol();
-  const resolvedSymbolName = resolvedSymbol?.getName?.();
+  const resolvedSymbolName = resolvedSymbol?.name;
 
   const resolvedIsExternalInterface =
     resolvedSymbolName &&
@@ -104,7 +108,7 @@ export function resolveExternalType(
     ((typeNameTarget?.flags ?? 0) & ts.SymbolFlags.TypeAlias) !== 0 &&
     isSymbolExternal(typeNameTarget, checker);
   const namesResolvedInterface =
-    resolvedIsExternalInterface && !type.aliasSymbol && !namesExternalAlias;
+    resolvedIsExternalInterface && !type.getAliasSymbol() && !namesExternalAlias;
 
   // Each name is paired with the symbol it comes from, so the source always
   // describes the declaration that supplied the name. A package alias of a
@@ -115,7 +119,7 @@ export function resolveExternalType(
     : [
         [authoredExternalAlias?.name, authoredExternalAlias?.symbol],
         [typeName?.name, request.typeNameSymbol],
-        [type.aliasSymbol?.getName?.(), type.aliasSymbol],
+        [type.getAliasSymbol()?.name, type.getAliasSymbol()],
         [resolvedSymbolName, resolvedSymbol],
       ];
   const [externalTypeName, nameSymbol] = namings.find(([name]) => name) ?? [];
@@ -157,7 +161,7 @@ function getExternalTypeSource(
   const libFiles = new Set<string>();
   let packageName: string | undefined;
 
-  for (const declaration of symbol?.declarations ?? []) {
+  for (const declaration of getDeclarations(symbol)) {
     const sourceFile = declaration.getSourceFile();
     if (program.isSourceFileDefaultLibrary(sourceFile)) {
       libFiles.add(path.posix.basename(sourceFile.fileName));
@@ -182,14 +186,14 @@ function getExternalTypeSource(
  */
 export function isExternalTypeNode(
   typeNode: ts.TypeNode | undefined,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): boolean {
   return getExternalTypeAlias(typeNode, checker) !== undefined;
 }
 
 function getExternalTypeAlias(
   typeNode: ts.TypeNode | undefined,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): { name: string; symbol: ts.Symbol } | undefined {
   let declaration = typeNode?.parent;
   while (declaration && !ts.isTypeAliasDeclaration(declaration)) {
@@ -210,14 +214,14 @@ function getExternalTypeAlias(
  */
 function isSymbolExternal(
   symbol: ts.Symbol | undefined,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   checkAllowList: boolean = true,
 ): boolean {
   if (!symbol) {
     return false;
   }
   return (
-    symbol.declarations?.some((x) => {
+    getDeclarations(symbol).some((x) => {
       const sourceFileName = x.getSourceFile().fileName;
       const definedExternally = isNodeModulesDeclaration(x);
       if (!definedExternally) {
@@ -228,7 +232,7 @@ function isSymbolExternal(
       }
       return !(
         (allowedBuiltInTsTypes.has(checker.getFullyQualifiedName(symbol)) &&
-          /node_modules\/typescript\/lib/.test(sourceFileName)) ||
+          /node_modules\/@typescript\/typescript-[^/]+\/lib/.test(sourceFileName)) ||
         (allowedBuiltInReactTypes.has(checker.getFullyQualifiedName(symbol)) &&
           /node_modules\/@types\/react/.test(sourceFileName))
       );

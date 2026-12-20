@@ -30,28 +30,6 @@
 			"isNamespace": false
 		},
 		{
-			"name": "NonGenericComponent",
-			"type": {
-				"kind": "component",
-				"typeName": {
-					"name": "NonGenericComponent"
-				},
-				"props": [
-					{
-						"name": "label",
-						"type": {
-							"kind": "intrinsic",
-							"intrinsic": "string"
-						},
-						"optional": false
-					}
-				]
-			},
-			"isValue": true,
-			"isType": false,
-			"isNamespace": false
-		},
-		{
 			"name": "ConstrainedComponent",
 			"type": {
 				"kind": "component",
@@ -135,6 +113,28 @@
 							"intrinsic": "unknown"
 						},
 						"kind": "typeParameter"
+					}
+				]
+			},
+			"isValue": true,
+			"isType": false,
+			"isNamespace": false
+		},
+		{
+			"name": "NonGenericComponent",
+			"type": {
+				"kind": "component",
+				"typeName": {
+					"name": "NonGenericComponent"
+				},
+				"props": [
+					{
+						"name": "label",
+						"type": {
+							"kind": "intrinsic",
+							"intrinsic": "string"
+						},
+						"optional": false
 					}
 				]
 			},

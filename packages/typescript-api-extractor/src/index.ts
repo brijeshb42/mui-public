@@ -2,5 +2,5 @@ export * from './config';
 export * from './parser';
 export * from './models';
 
-export { createProgram } from 'typescript';
-export type { CompilerOptions, Program } from 'typescript';
+export { createProgram } from './typescriptApi';
+export type { RawCompilerOptions as CompilerOptions, Program } from 'typescript/sync';

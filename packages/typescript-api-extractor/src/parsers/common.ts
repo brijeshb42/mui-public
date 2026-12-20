@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import * as ts from '../ts';
 import type { TypeArgument } from '../models/typeName';
 import { TypeName } from '../models/typeName';
 import { resolveType } from './typeResolver';
@@ -8,6 +8,8 @@ import {
   substituteTypeParameterTypeNode,
 } from './typeResolvers/typeOperatorTypeNodes';
 import { getReferenceEntityName } from './typeResolvers/referencedTypeAlias';
+import { getDeclarations, getValueDeclaration } from './symbolDeclarations';
+import { getTypeFromTypeNode } from './syntaxUtils';
 
 /**
  * Known TypeScript compiler-generated internal symbol names.
@@ -150,7 +152,7 @@ export function getFullNameWithSymbol(
  * `namespace Dialog`).
  */
 export function getTypeNamespaces(type: ts.Type): string[] {
-  const symbol = type.aliasSymbol ?? type.getSymbol();
+  const symbol = type.getAliasSymbol() ?? type.getSymbol();
   if (!symbol) {
     return [];
   }
@@ -164,7 +166,7 @@ function getTypeSymbolNamespaces(typeSymbol: ts.Symbol): string[] {
     return [];
   }
 
-  const declaration = typeSymbol.valueDeclaration ?? typeSymbol.declarations?.[0];
+  const declaration = getValueDeclaration(typeSymbol) ?? getDeclarations(typeSymbol)[0];
   if (!declaration) {
     return [];
   }
@@ -184,7 +186,7 @@ function getTypeSymbolNamespaces(typeSymbol: ts.Symbol): string[] {
 }
 
 function typeSymbolIsNonGenericAlias(typeSymbol: ts.Symbol): boolean {
-  const decl = typeSymbol.declarations?.[0];
+  const decl = getDeclarations(typeSymbol)[0];
   if (!decl) {
     return false;
   }
@@ -198,7 +200,7 @@ function getTypeName(
   type: ts.Type,
   typeSymbol: ts.Symbol | undefined,
 ): { name: string; symbol: ts.Symbol } | undefined {
-  const symbol = typeSymbol ?? type.aliasSymbol ?? type.getSymbol();
+  const symbol = typeSymbol ?? type.getAliasSymbol() ?? type.getSymbol();
   if (!symbol) {
     return undefined;
   }
@@ -208,7 +210,7 @@ function getTypeName(
   // may still be valid — but only if it's a non-generic alias.
   // Generic aliases (like `ReasonToEvent<Reason>`) have stale typeNode references
   // after TypeScript instantiates the type parameters, so we must discard them.
-  if (typeSymbol && !type.aliasSymbol && !type.getSymbol()) {
+  if (typeSymbol && !type.getAliasSymbol() && !type.getSymbol()) {
     if (!typeSymbolIsNonGenericAlias(typeSymbol)) {
       return undefined;
     }
@@ -216,19 +218,19 @@ function getTypeName(
 
   // A module object (`import * as api`) is named after the module's absolute
   // file path, which identifies the checkout rather than a public type.
-  if (symbol.declarations?.some(ts.isSourceFile)) {
+  if (getDeclarations(symbol).some(ts.isSourceFile)) {
     return undefined;
   }
 
-  const typeName = symbol.getName();
+  const typeName = symbol.name;
 
   // Filter out TypeScript internal symbol names (e.g., __type for anonymous type literals,
   // __object for anonymous object literals, __function for anonymous functions).
   // These are not meaningful type names and should not appear in the output.
   if (isInternalSymbolName(typeName)) {
     // If we have a typeSymbol from the typeNode, use its name instead
-    if (typeSymbol && !isInternalSymbolName(typeSymbol.getName())) {
-      return { name: typeSymbol.getName(), symbol: typeSymbol };
+    if (typeSymbol && !isInternalSymbolName(typeSymbol.name)) {
+      return { name: typeSymbol.name, symbol: typeSymbol };
     }
     return undefined;
   }
@@ -268,13 +270,13 @@ function getTypeArguments(
   // source) rather than from TypeScript's resolved type, the aliasSymbol/aliasTypeArguments may
   // belong to a _different_ type (the inner generic the alias wraps). In this case, we should only
   // use type arguments that actually appear on the authored typeNode reference.
-  if (typeSymbol && type.aliasSymbol && typeSymbol !== type.aliasSymbol) {
+  if (typeSymbol && type.getAliasSymbol() && typeSymbol !== type.getAliasSymbol()) {
     // The typeNode reference determines the type arguments — if the authored code writes
     // `TabsLikeDetails` (no angle brackets), there are no type arguments.
     // Evaluate equalToDefault against the authored alias (typeSymbol), not the resolved
     // inner type, since the outer and inner generics may have different defaults.
     typeArguments = nodeTypeArguments.map((argNode, index) => {
-      const argType = context.checker.getTypeFromTypeNode(argNode);
+      const argType = getTypeFromTypeNode(argNode, context.checker);
       const parameterType = resolveType(argType, argNode, context);
       const equalToDefault = isArgumentSameAsSymbolDefault(
         argType,
@@ -287,35 +289,32 @@ function getTypeArguments(
     return typeArguments;
   }
 
-  if (type.aliasSymbol && !type.aliasTypeArguments) {
+  if (type.getAliasSymbol() && type.getAliasTypeArguments().length === 0) {
     typeArguments = [];
   } else {
-    if ('target' in type) {
-      typeArguments = context.checker
-        .getTypeArguments(type as ts.TypeReference)
-        ?.map((arg, index) => {
-          const parameterType = resolveType(arg, nodeTypeArguments[index], context);
-          const equalToDefault = isGenericArgumentsSameAsDefault(type, index, context.checker);
+    if (type.isTypeReference()) {
+      typeArguments = context.checker.getTypeArguments(type).map((arg, index) => {
+        const parameterType = resolveType(arg, nodeTypeArguments[index], context);
+        const equalToDefault = isGenericArgumentsSameAsDefault(type, index, context.checker);
 
-          return {
-            type: parameterType,
-            equalToDefault,
-          } satisfies TypeArgument;
-        });
+        return {
+          type: parameterType,
+          equalToDefault,
+        } satisfies TypeArgument;
+      });
     }
 
     if (!typeArguments.length) {
-      typeArguments =
-        type.aliasTypeArguments?.map((arg, index) => {
-          const parameterType = resolveType(arg, nodeTypeArguments[index], context);
-          resolveType(arg, undefined, context);
-          const equalToDefault = isGenericArgumentsSameAsDefault(type, index, context.checker);
+      typeArguments = type.getAliasTypeArguments().map((arg, index) => {
+        const parameterType = resolveType(arg, nodeTypeArguments[index], context);
+        resolveType(arg, undefined, context);
+        const equalToDefault = isGenericArgumentsSameAsDefault(type, index, context.checker);
 
-          return {
-            type: parameterType,
-            equalToDefault,
-          } satisfies TypeArgument;
-        }) ?? [];
+        return {
+          type: parameterType,
+          equalToDefault,
+        } satisfies TypeArgument;
+      });
     }
 
     // Intrinsic string mappings such as `Capitalize<T>` are neither references nor alias
@@ -327,7 +326,11 @@ function getTypeArguments(
     ) {
       typeArguments = [
         {
-          type: resolveType((type as ts.StringMappingType).type, nodeTypeArguments[0], context),
+          type: resolveType(
+            (type as ts.StringMappingType).getTarget(),
+            nodeTypeArguments[0],
+            context,
+          ),
           equalToDefault: false,
         },
       ];
@@ -345,13 +348,13 @@ function isArgumentSameAsSymbolDefault(
   argumentType: ts.Type,
   argumentIndex: number,
   symbol: ts.Symbol,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): boolean {
-  if (!symbol.declarations || symbol.declarations.length === 0) {
+  if (getDeclarations(symbol).length === 0) {
     return false;
   }
 
-  const declaration = symbol.declarations[0];
+  const declaration = getDeclarations(symbol)[0];
 
   if (
     !ts.isInterfaceDeclaration(declaration) &&
@@ -368,18 +371,18 @@ function isArgumentSameAsSymbolDefault(
   }
 
   const typeParameterDeclaration = typeParameters[argumentIndex];
-  if (!typeParameterDeclaration.default) {
+  if (!typeParameterDeclaration.defaultType) {
     return false;
   }
 
-  const defaultType = checker.getTypeFromTypeNode(typeParameterDeclaration.default);
+  const defaultType = getTypeFromTypeNode(typeParameterDeclaration.defaultType, checker);
   return argumentType === defaultType;
 }
 
 function isGenericArgumentsSameAsDefault(
   type: ts.Type, // The instantiated type, e.g., Props<string>
   argumentIndex: number,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): boolean {
   let typeArguments: readonly ts.Type[] | undefined;
   let targetSymbol: ts.Symbol | undefined;
@@ -387,19 +390,19 @@ function isGenericArgumentsSameAsDefault(
   // Prefer the alias path when available: aliasSymbol corresponds to the authored
   // type reference (e.g. `Outer`), while the ObjectReference target may point to
   // a different inner generic (`Inner`) with different defaults.
-  if (type.aliasSymbol && type.aliasTypeArguments) {
-    typeArguments = type.aliasTypeArguments;
-    targetSymbol = type.aliasSymbol;
+  if (type.getAliasSymbol() && type.getAliasTypeArguments().length > 0) {
+    typeArguments = type.getAliasTypeArguments();
+    targetSymbol = type.getAliasSymbol();
   } else if (
     type.flags & ts.TypeFlags.Object &&
     (type as ts.ObjectType).objectFlags & ts.ObjectFlags.Reference
   ) {
     typeArguments = checker.getTypeArguments(type as ts.TypeReference);
-    const targetType = (type as ts.TypeReference).target;
+    const targetType = (type as ts.TypeReference).getTarget();
     targetSymbol = targetType.getSymbol();
   } else {
-    typeArguments = type.aliasTypeArguments;
-    targetSymbol = type.aliasSymbol;
+    typeArguments = type.getAliasTypeArguments();
+    targetSymbol = type.getAliasSymbol();
   }
 
   if (!typeArguments || typeArguments.length === 0) {
@@ -410,11 +413,11 @@ function isGenericArgumentsSameAsDefault(
     return false;
   }
 
-  if (!targetSymbol?.declarations || targetSymbol.declarations.length === 0) {
+  if (getDeclarations(targetSymbol).length === 0) {
     return false;
   }
 
-  const declaration = targetSymbol.declarations[0];
+  const declaration = getDeclarations(targetSymbol)[0];
 
   if (
     !ts.isInterfaceDeclaration(declaration) &&
@@ -436,11 +439,11 @@ function isGenericArgumentsSameAsDefault(
     return false;
   }
 
-  if (!typeParameterDeclaration.default) {
+  if (!typeParameterDeclaration.defaultType) {
     return false; // Argument provided for a parameter without a default
   }
 
-  const defaultType = checker.getTypeFromTypeNode(typeParameterDeclaration.default);
+  const defaultType = getTypeFromTypeNode(typeParameterDeclaration.defaultType, checker);
 
   if (argumentType !== defaultType) {
     return false;
@@ -452,7 +455,7 @@ function isGenericArgumentsSameAsDefault(
 function areEquivalent(
   typeNodeName: ts.EntityName,
   type: ts.Type,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): boolean | undefined {
   if (ts.isIdentifier(typeNodeName)) {
     const typeSymbolCandidate = checker.getSymbolAtLocation(typeNodeName);
@@ -461,7 +464,7 @@ function areEquivalent(
     }
 
     return (
-      typeNodeName.text === type.aliasSymbol?.name &&
+      typeNodeName.text === type.getAliasSymbol()?.name &&
       getTypeSymbolNamespaces(typeSymbolCandidate).join('.') === getTypeNamespaces(type).join('.')
     );
   }
@@ -472,7 +475,7 @@ function areEquivalent(
     }
 
     return (
-      typeNodeName.right.text === type.aliasSymbol?.name &&
+      typeNodeName.right.text === type.getAliasSymbol()?.name &&
       getTypeSymbolNamespaces(typeSymbolCandidate).join('.') === getTypeNamespaces(type).join('.')
     );
   }

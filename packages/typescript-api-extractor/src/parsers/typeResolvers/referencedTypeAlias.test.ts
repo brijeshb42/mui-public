@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import * as ts from '../../ts';
 import { expect, it } from 'vitest';
 import { createInMemoryProgram } from '../../../test/support/inMemoryProgram';
 import { getReferencedTypeAliasDeclaration } from './referencedTypeAlias';
@@ -14,7 +14,7 @@ export type ViaImportType = import('./referenced-type-alias-dependency').Pair<st
     [dependencyPath]: 'export type Pair<T> = [T, T];',
   });
   const sourceFile = program.getSourceFile(filePath)!;
-  const checker = program.getTypeChecker();
+  const checker = program.getProject().checker;
   const exportedAliases = sourceFile.statements.filter(ts.isTypeAliasDeclaration);
 
   expect(

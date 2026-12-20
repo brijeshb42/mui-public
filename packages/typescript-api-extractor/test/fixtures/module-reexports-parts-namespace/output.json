@@ -2,6 +2,479 @@
 	"name": "test/fixtures/module-reexports-parts-namespace/input",
 	"exports": [
 		{
+			"name": "ComponentPartState",
+			"type": {
+				"kind": "object",
+				"typeName": {
+					"name": "ComponentPartState"
+				},
+				"properties": [
+					{
+						"name": "visible",
+						"type": {
+							"kind": "intrinsic",
+							"intrinsic": "boolean"
+						},
+						"documentation": {
+							"description": "Whether the part is visible",
+							"tags": []
+						},
+						"optional": false
+					},
+					{
+						"name": "expanded",
+						"type": {
+							"kind": "intrinsic",
+							"intrinsic": "boolean"
+						},
+						"documentation": {
+							"description": "Whether the part is expanded",
+							"tags": []
+						},
+						"optional": false
+					}
+				]
+			},
+			"isValue": false,
+			"isType": true,
+			"isNamespace": false
+		},
+		{
+			"name": "ComponentPartProps",
+			"type": {
+				"kind": "object",
+				"typeName": {
+					"name": "ComponentPartProps"
+				},
+				"properties": [
+					{
+						"name": "title",
+						"type": {
+							"kind": "intrinsic",
+							"intrinsic": "string"
+						},
+						"documentation": {
+							"description": "The title to display",
+							"tags": []
+						},
+						"optional": false
+					},
+					{
+						"name": "disabled",
+						"type": {
+							"kind": "union",
+							"types": [
+								{
+									"kind": "intrinsic",
+									"intrinsic": "boolean"
+								},
+								{
+									"kind": "intrinsic",
+									"intrinsic": "undefined"
+								}
+							]
+						},
+						"documentation": {
+							"description": "Whether the component is disabled",
+							"tags": []
+						},
+						"optional": true
+					},
+					{
+						"name": "children",
+						"type": {
+							"kind": "external",
+							"typeName": {
+								"name": "ReactNode",
+								"namespaces": ["React"]
+							},
+							"source": {
+								"kind": "package",
+								"name": "@types/react"
+							}
+						},
+						"documentation": {
+							"description": "Child elements",
+							"tags": []
+						},
+						"optional": true
+					}
+				]
+			},
+			"isValue": false,
+			"isType": true,
+			"isNamespace": false
+		},
+		{
+			"name": "ComponentRootState",
+			"type": {
+				"kind": "object",
+				"typeName": {
+					"name": "ComponentRootState"
+				},
+				"properties": [
+					{
+						"name": "disabled",
+						"type": {
+							"kind": "intrinsic",
+							"intrinsic": "boolean"
+						},
+						"documentation": {
+							"description": "Whether the component is disabled",
+							"tags": []
+						},
+						"optional": false
+					},
+					{
+						"name": "active",
+						"type": {
+							"kind": "intrinsic",
+							"intrinsic": "boolean"
+						},
+						"documentation": {
+							"description": "Whether the component is active",
+							"tags": []
+						},
+						"optional": false
+					}
+				]
+			},
+			"isValue": false,
+			"isType": true,
+			"isNamespace": false
+		},
+		{
+			"name": "ComponentRootChangeEventDetails",
+			"type": {
+				"kind": "object",
+				"typeName": {
+					"name": "ComponentRootChangeEventDetails"
+				},
+				"properties": [
+					{
+						"name": "previousState",
+						"type": {
+							"kind": "object",
+							"typeName": {
+								"name": "ComponentRootState"
+							},
+							"properties": [
+								{
+									"name": "disabled",
+									"type": {
+										"kind": "intrinsic",
+										"intrinsic": "boolean"
+									},
+									"documentation": {
+										"description": "Whether the component is disabled",
+										"tags": []
+									},
+									"optional": false
+								},
+								{
+									"name": "active",
+									"type": {
+										"kind": "intrinsic",
+										"intrinsic": "boolean"
+									},
+									"documentation": {
+										"description": "Whether the component is active",
+										"tags": []
+									},
+									"optional": false
+								}
+							]
+						},
+						"documentation": {
+							"description": "The previous state",
+							"tags": []
+						},
+						"optional": false
+					},
+					{
+						"name": "newState",
+						"type": {
+							"kind": "object",
+							"typeName": {
+								"name": "ComponentRootState"
+							},
+							"properties": [
+								{
+									"name": "disabled",
+									"type": {
+										"kind": "intrinsic",
+										"intrinsic": "boolean"
+									},
+									"documentation": {
+										"description": "Whether the component is disabled",
+										"tags": []
+									},
+									"optional": false
+								},
+								{
+									"name": "active",
+									"type": {
+										"kind": "intrinsic",
+										"intrinsic": "boolean"
+									},
+									"documentation": {
+										"description": "Whether the component is active",
+										"tags": []
+									},
+									"optional": false
+								}
+							]
+						},
+						"documentation": {
+							"description": "The new state",
+							"tags": []
+						},
+						"optional": false
+					}
+				]
+			},
+			"isValue": false,
+			"isType": true,
+			"isNamespace": false
+		},
+		{
+			"name": "ComponentRootProps",
+			"type": {
+				"kind": "object",
+				"typeName": {
+					"name": "ComponentRootProps"
+				},
+				"properties": [
+					{
+						"name": "title",
+						"type": {
+							"kind": "intrinsic",
+							"intrinsic": "string"
+						},
+						"documentation": {
+							"description": "The title to display",
+							"tags": []
+						},
+						"optional": false
+					},
+					{
+						"name": "disabled",
+						"type": {
+							"kind": "union",
+							"types": [
+								{
+									"kind": "intrinsic",
+									"intrinsic": "boolean"
+								},
+								{
+									"kind": "intrinsic",
+									"intrinsic": "undefined"
+								}
+							]
+						},
+						"documentation": {
+							"description": "Whether the component is disabled",
+							"tags": []
+						},
+						"optional": true
+					},
+					{
+						"name": "children",
+						"type": {
+							"kind": "external",
+							"typeName": {
+								"name": "ReactNode",
+								"namespaces": ["React"]
+							},
+							"source": {
+								"kind": "package",
+								"name": "@types/react"
+							}
+						},
+						"documentation": {
+							"description": "Child elements",
+							"tags": []
+						},
+						"optional": true
+					},
+					{
+						"name": "onStateChange",
+						"type": {
+							"kind": "union",
+							"types": [
+								{
+									"kind": "function",
+									"callSignatures": [
+										{
+											"parameters": [
+												{
+													"type": {
+														"kind": "object",
+														"typeName": {
+															"name": "ComponentRootChangeEventDetails"
+														},
+														"properties": [
+															{
+																"name": "previousState",
+																"type": {
+																	"kind": "object",
+																	"typeName": {
+																		"name": "ComponentRootState"
+																	},
+																	"properties": [
+																		{
+																			"name": "disabled",
+																			"type": {
+																				"kind": "intrinsic",
+																				"intrinsic": "boolean"
+																			},
+																			"documentation": {
+																				"description": "Whether the component is disabled",
+																				"tags": []
+																			},
+																			"optional": false
+																		},
+																		{
+																			"name": "active",
+																			"type": {
+																				"kind": "intrinsic",
+																				"intrinsic": "boolean"
+																			},
+																			"documentation": {
+																				"description": "Whether the component is active",
+																				"tags": []
+																			},
+																			"optional": false
+																		}
+																	]
+																},
+																"documentation": {
+																	"description": "The previous state",
+																	"tags": []
+																},
+																"optional": false
+															},
+															{
+																"name": "newState",
+																"type": {
+																	"kind": "object",
+																	"typeName": {
+																		"name": "ComponentRootState"
+																	},
+																	"properties": [
+																		{
+																			"name": "disabled",
+																			"type": {
+																				"kind": "intrinsic",
+																				"intrinsic": "boolean"
+																			},
+																			"documentation": {
+																				"description": "Whether the component is disabled",
+																				"tags": []
+																			},
+																			"optional": false
+																		},
+																		{
+																			"name": "active",
+																			"type": {
+																				"kind": "intrinsic",
+																				"intrinsic": "boolean"
+																			},
+																			"documentation": {
+																				"description": "Whether the component is active",
+																				"tags": []
+																			},
+																			"optional": false
+																		}
+																	]
+																},
+																"documentation": {
+																	"description": "The new state",
+																	"tags": []
+																},
+																"optional": false
+															}
+														]
+													},
+													"name": "details",
+													"optional": false
+												}
+											],
+											"returnValueType": {
+												"kind": "intrinsic",
+												"intrinsic": "void"
+											}
+										}
+									]
+								},
+								{
+									"kind": "intrinsic",
+									"intrinsic": "undefined"
+								}
+							]
+						},
+						"documentation": {
+							"description": "Callback fired when the state changes.\nReceives the event details containing previous and new states.",
+							"tags": []
+						},
+						"optional": true
+					},
+					{
+						"name": "partState",
+						"type": {
+							"kind": "union",
+							"types": [
+								{
+									"kind": "object",
+									"typeName": {
+										"name": "ComponentPartState"
+									},
+									"properties": [
+										{
+											"name": "visible",
+											"type": {
+												"kind": "intrinsic",
+												"intrinsic": "boolean"
+											},
+											"documentation": {
+												"description": "Whether the part is visible",
+												"tags": []
+											},
+											"optional": false
+										},
+										{
+											"name": "expanded",
+											"type": {
+												"kind": "intrinsic",
+												"intrinsic": "boolean"
+											},
+											"documentation": {
+												"description": "Whether the part is expanded",
+												"tags": []
+											},
+											"optional": false
+										}
+									]
+								},
+								{
+									"kind": "intrinsic",
+									"intrinsic": "undefined"
+								}
+							]
+						},
+						"documentation": {
+							"description": "Optional state from the Part component.\nThis demonstrates cross-component type references.",
+							"tags": []
+						},
+						"optional": true
+					}
+				]
+			},
+			"isValue": false,
+			"isType": true,
+			"isNamespace": false
+		},
+		{
 			"name": "Component.Root",
 			"type": {
 				"kind": "component",
@@ -1168,479 +1641,6 @@
 			"documentation": {
 				"description": "A handle to control a Component imperatively.",
 				"tags": []
-			},
-			"isValue": false,
-			"isType": true,
-			"isNamespace": false
-		},
-		{
-			"name": "ComponentRootState",
-			"type": {
-				"kind": "object",
-				"typeName": {
-					"name": "ComponentRootState"
-				},
-				"properties": [
-					{
-						"name": "disabled",
-						"type": {
-							"kind": "intrinsic",
-							"intrinsic": "boolean"
-						},
-						"documentation": {
-							"description": "Whether the component is disabled",
-							"tags": []
-						},
-						"optional": false
-					},
-					{
-						"name": "active",
-						"type": {
-							"kind": "intrinsic",
-							"intrinsic": "boolean"
-						},
-						"documentation": {
-							"description": "Whether the component is active",
-							"tags": []
-						},
-						"optional": false
-					}
-				]
-			},
-			"isValue": false,
-			"isType": true,
-			"isNamespace": false
-		},
-		{
-			"name": "ComponentRootChangeEventDetails",
-			"type": {
-				"kind": "object",
-				"typeName": {
-					"name": "ComponentRootChangeEventDetails"
-				},
-				"properties": [
-					{
-						"name": "previousState",
-						"type": {
-							"kind": "object",
-							"typeName": {
-								"name": "ComponentRootState"
-							},
-							"properties": [
-								{
-									"name": "disabled",
-									"type": {
-										"kind": "intrinsic",
-										"intrinsic": "boolean"
-									},
-									"documentation": {
-										"description": "Whether the component is disabled",
-										"tags": []
-									},
-									"optional": false
-								},
-								{
-									"name": "active",
-									"type": {
-										"kind": "intrinsic",
-										"intrinsic": "boolean"
-									},
-									"documentation": {
-										"description": "Whether the component is active",
-										"tags": []
-									},
-									"optional": false
-								}
-							]
-						},
-						"documentation": {
-							"description": "The previous state",
-							"tags": []
-						},
-						"optional": false
-					},
-					{
-						"name": "newState",
-						"type": {
-							"kind": "object",
-							"typeName": {
-								"name": "ComponentRootState"
-							},
-							"properties": [
-								{
-									"name": "disabled",
-									"type": {
-										"kind": "intrinsic",
-										"intrinsic": "boolean"
-									},
-									"documentation": {
-										"description": "Whether the component is disabled",
-										"tags": []
-									},
-									"optional": false
-								},
-								{
-									"name": "active",
-									"type": {
-										"kind": "intrinsic",
-										"intrinsic": "boolean"
-									},
-									"documentation": {
-										"description": "Whether the component is active",
-										"tags": []
-									},
-									"optional": false
-								}
-							]
-						},
-						"documentation": {
-							"description": "The new state",
-							"tags": []
-						},
-						"optional": false
-					}
-				]
-			},
-			"isValue": false,
-			"isType": true,
-			"isNamespace": false
-		},
-		{
-			"name": "ComponentRootProps",
-			"type": {
-				"kind": "object",
-				"typeName": {
-					"name": "ComponentRootProps"
-				},
-				"properties": [
-					{
-						"name": "title",
-						"type": {
-							"kind": "intrinsic",
-							"intrinsic": "string"
-						},
-						"documentation": {
-							"description": "The title to display",
-							"tags": []
-						},
-						"optional": false
-					},
-					{
-						"name": "disabled",
-						"type": {
-							"kind": "union",
-							"types": [
-								{
-									"kind": "intrinsic",
-									"intrinsic": "boolean"
-								},
-								{
-									"kind": "intrinsic",
-									"intrinsic": "undefined"
-								}
-							]
-						},
-						"documentation": {
-							"description": "Whether the component is disabled",
-							"tags": []
-						},
-						"optional": true
-					},
-					{
-						"name": "children",
-						"type": {
-							"kind": "external",
-							"typeName": {
-								"name": "ReactNode",
-								"namespaces": ["React"]
-							},
-							"source": {
-								"kind": "package",
-								"name": "@types/react"
-							}
-						},
-						"documentation": {
-							"description": "Child elements",
-							"tags": []
-						},
-						"optional": true
-					},
-					{
-						"name": "onStateChange",
-						"type": {
-							"kind": "union",
-							"types": [
-								{
-									"kind": "function",
-									"callSignatures": [
-										{
-											"parameters": [
-												{
-													"type": {
-														"kind": "object",
-														"typeName": {
-															"name": "ComponentRootChangeEventDetails"
-														},
-														"properties": [
-															{
-																"name": "previousState",
-																"type": {
-																	"kind": "object",
-																	"typeName": {
-																		"name": "ComponentRootState"
-																	},
-																	"properties": [
-																		{
-																			"name": "disabled",
-																			"type": {
-																				"kind": "intrinsic",
-																				"intrinsic": "boolean"
-																			},
-																			"documentation": {
-																				"description": "Whether the component is disabled",
-																				"tags": []
-																			},
-																			"optional": false
-																		},
-																		{
-																			"name": "active",
-																			"type": {
-																				"kind": "intrinsic",
-																				"intrinsic": "boolean"
-																			},
-																			"documentation": {
-																				"description": "Whether the component is active",
-																				"tags": []
-																			},
-																			"optional": false
-																		}
-																	]
-																},
-																"documentation": {
-																	"description": "The previous state",
-																	"tags": []
-																},
-																"optional": false
-															},
-															{
-																"name": "newState",
-																"type": {
-																	"kind": "object",
-																	"typeName": {
-																		"name": "ComponentRootState"
-																	},
-																	"properties": [
-																		{
-																			"name": "disabled",
-																			"type": {
-																				"kind": "intrinsic",
-																				"intrinsic": "boolean"
-																			},
-																			"documentation": {
-																				"description": "Whether the component is disabled",
-																				"tags": []
-																			},
-																			"optional": false
-																		},
-																		{
-																			"name": "active",
-																			"type": {
-																				"kind": "intrinsic",
-																				"intrinsic": "boolean"
-																			},
-																			"documentation": {
-																				"description": "Whether the component is active",
-																				"tags": []
-																			},
-																			"optional": false
-																		}
-																	]
-																},
-																"documentation": {
-																	"description": "The new state",
-																	"tags": []
-																},
-																"optional": false
-															}
-														]
-													},
-													"name": "details",
-													"optional": false
-												}
-											],
-											"returnValueType": {
-												"kind": "intrinsic",
-												"intrinsic": "void"
-											}
-										}
-									]
-								},
-								{
-									"kind": "intrinsic",
-									"intrinsic": "undefined"
-								}
-							]
-						},
-						"documentation": {
-							"description": "Callback fired when the state changes.\nReceives the event details containing previous and new states.",
-							"tags": []
-						},
-						"optional": true
-					},
-					{
-						"name": "partState",
-						"type": {
-							"kind": "union",
-							"types": [
-								{
-									"kind": "object",
-									"typeName": {
-										"name": "ComponentPartState"
-									},
-									"properties": [
-										{
-											"name": "visible",
-											"type": {
-												"kind": "intrinsic",
-												"intrinsic": "boolean"
-											},
-											"documentation": {
-												"description": "Whether the part is visible",
-												"tags": []
-											},
-											"optional": false
-										},
-										{
-											"name": "expanded",
-											"type": {
-												"kind": "intrinsic",
-												"intrinsic": "boolean"
-											},
-											"documentation": {
-												"description": "Whether the part is expanded",
-												"tags": []
-											},
-											"optional": false
-										}
-									]
-								},
-								{
-									"kind": "intrinsic",
-									"intrinsic": "undefined"
-								}
-							]
-						},
-						"documentation": {
-							"description": "Optional state from the Part component.\nThis demonstrates cross-component type references.",
-							"tags": []
-						},
-						"optional": true
-					}
-				]
-			},
-			"isValue": false,
-			"isType": true,
-			"isNamespace": false
-		},
-		{
-			"name": "ComponentPartState",
-			"type": {
-				"kind": "object",
-				"typeName": {
-					"name": "ComponentPartState"
-				},
-				"properties": [
-					{
-						"name": "visible",
-						"type": {
-							"kind": "intrinsic",
-							"intrinsic": "boolean"
-						},
-						"documentation": {
-							"description": "Whether the part is visible",
-							"tags": []
-						},
-						"optional": false
-					},
-					{
-						"name": "expanded",
-						"type": {
-							"kind": "intrinsic",
-							"intrinsic": "boolean"
-						},
-						"documentation": {
-							"description": "Whether the part is expanded",
-							"tags": []
-						},
-						"optional": false
-					}
-				]
-			},
-			"isValue": false,
-			"isType": true,
-			"isNamespace": false
-		},
-		{
-			"name": "ComponentPartProps",
-			"type": {
-				"kind": "object",
-				"typeName": {
-					"name": "ComponentPartProps"
-				},
-				"properties": [
-					{
-						"name": "title",
-						"type": {
-							"kind": "intrinsic",
-							"intrinsic": "string"
-						},
-						"documentation": {
-							"description": "The title to display",
-							"tags": []
-						},
-						"optional": false
-					},
-					{
-						"name": "disabled",
-						"type": {
-							"kind": "union",
-							"types": [
-								{
-									"kind": "intrinsic",
-									"intrinsic": "boolean"
-								},
-								{
-									"kind": "intrinsic",
-									"intrinsic": "undefined"
-								}
-							]
-						},
-						"documentation": {
-							"description": "Whether the component is disabled",
-							"tags": []
-						},
-						"optional": true
-					},
-					{
-						"name": "children",
-						"type": {
-							"kind": "external",
-							"typeName": {
-								"name": "ReactNode",
-								"namespaces": ["React"]
-							},
-							"source": {
-								"kind": "package",
-								"name": "@types/react"
-							}
-						},
-						"documentation": {
-							"description": "Child elements",
-							"tags": []
-						},
-						"optional": true
-					}
-				]
 			},
 			"isValue": false,
 			"isType": true,

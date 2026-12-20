@@ -1,4 +1,4 @@
-import type ts from 'typescript';
+import type * as ts from '../ts';
 import { expect, it } from 'vitest';
 import { ObjectNode, parseFromProgram } from '../index';
 import { resolveType } from './typeResolver';
@@ -8,7 +8,7 @@ import { createTestParserContext } from '../../test/support/parserContext';
 const filePath = '/virtual/session.ts';
 
 function getDeclaredType(program: ts.Program, exportName: string): ts.Type {
-  const checker = program.getTypeChecker();
+  const checker = program.getProject().checker;
   const sourceFile = program.getSourceFile(filePath)!;
   const moduleSymbol = checker.getSymbolAtLocation(sourceFile)!;
   const symbol = checker.getExportsOfModule(moduleSymbol).find((s) => s.name === exportName)!;

@@ -1,4 +1,5 @@
-import ts from 'typescript';
+import * as ts from '../ts';
+import { getDeclarations } from './symbolDeclarations';
 
 /**
  * Checks whether a declaration comes from TypeScript's bundled library
@@ -9,7 +10,9 @@ import ts from 'typescript';
  * @returns Whether the declaration is part of TypeScript's bundled libs.
  */
 export function isTypeScriptLibDeclaration(declaration: ts.Declaration): boolean {
-  return /[\\/]typescript[\\/]lib[\\/]lib\..+\.d\.ts$/.test(declaration.getSourceFile().fileName);
+  return /[\\/]@typescript[\\/]typescript-[^\\/]+[\\/]lib[\\/]lib\..+\.d\.ts$/.test(
+    declaration.getSourceFile().fileName,
+  );
 }
 
 /**
@@ -25,21 +28,21 @@ export function isTypeScriptLibDeclaration(declaration: ts.Declaration): boolean
  */
 export function getBuiltInArrayReferenceName(
   typeNode: ts.TypeReferenceNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): 'Array' | 'ReadonlyArray' | undefined {
   const symbol = checker.getSymbolAtLocation(typeNode.typeName);
   const targetSymbol =
     symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
   if (
     !targetSymbol ||
-    !['Array', 'ReadonlyArray'].includes(targetSymbol.getName()) ||
+    !['Array', 'ReadonlyArray'].includes(targetSymbol.name) ||
     !(targetSymbol.flags & ts.SymbolFlags.Interface)
   ) {
     return undefined;
   }
 
-  const isBuiltIn = targetSymbol.declarations?.some(isTypeScriptLibDeclaration) ?? false;
-  return isBuiltIn ? (targetSymbol.getName() as 'Array' | 'ReadonlyArray') : undefined;
+  const isBuiltIn = getDeclarations(targetSymbol).some(isTypeScriptLibDeclaration);
+  return isBuiltIn ? (targetSymbol.name as 'Array' | 'ReadonlyArray') : undefined;
 }
 
 /**
@@ -52,26 +55,21 @@ export function getBuiltInArrayReferenceName(
  * @returns Whether the semantic target is the built-in readonly array interface.
  */
 export function isSemanticallyReadonlyArray(type: ts.Type): boolean {
-  const targetSymbol =
-    type.flags & ts.TypeFlags.Object && 'target' in type
-      ? (type as ts.TypeReference).target.symbol
-      : undefined;
+  const targetSymbol = type.isTypeReference() ? type.getTarget().getSymbol() : undefined;
   return (
     targetSymbol?.name === 'ReadonlyArray' &&
-    Boolean(targetSymbol.declarations?.some(isTypeScriptLibDeclaration))
+    getDeclarations(targetSymbol).some(isTypeScriptLibDeclaration)
   );
 }
 
 /**
  * Reads TypeScript's semantic readonly marker from a tuple target.
- * The `target.readonly` field is compiler-internal tuple metadata, so access is
- * kept in this helper instead of being repeated by individual resolvers.
  *
  * @param type - Checker type that may be a tuple reference.
  * @returns Whether TypeScript marks the tuple target as readonly.
  */
 export function isSemanticallyReadonlyTuple(type: ts.Type): boolean {
-  return 'target' in type && Boolean((type as ts.TupleTypeReference).target.readonly);
+  return type.isTupleType() && type.getTarget().readonly;
 }
 
 /** Authored tuple element after transparent named, optional, and rest wrappers are removed. */

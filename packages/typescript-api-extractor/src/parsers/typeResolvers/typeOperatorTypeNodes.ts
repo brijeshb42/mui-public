@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import * as ts from '../../ts';
 import {
   getBuiltInArrayReferenceName,
   isTypeScriptLibDeclaration,
@@ -11,6 +11,8 @@ import {
 } from '../sourceFileUtils';
 import { deriveTypeParameterBindings } from '../typeParameterBindings';
 import { getReferencedTypeAliasDeclaration } from './referencedTypeAlias';
+import { getDeclarations } from '../symbolDeclarations';
+import { getTypeFromTypeNode } from '../syntaxUtils';
 
 /**
  * Removes parenthesized wrappers that are transparent to type-operator resolution.
@@ -40,7 +42,7 @@ export function unwrapParenthesizedTypeNode(typeNode: ts.TypeNode): ts.TypeNode 
  */
 export function unwrapReadonlyContainerTypeNode(
   typeNode: ts.TypeNode,
-  checker?: ts.TypeChecker,
+  checker?: ts.Checker,
   substitutions?: Map<ts.Symbol, ts.TypeNode>,
 ): ts.TypeNode {
   let unwrapped = unwrapParenthesizedTypeNode(typeNode);
@@ -68,7 +70,7 @@ export function unwrapReadonlyContainerTypeNode(
 
 function isBuiltInReadonlyUtilityReference(
   typeNode: ts.TypeNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): typeNode is ts.TypeReferenceNode & { typeArguments: ts.NodeArray<ts.TypeNode> } {
   if (!ts.isTypeReferenceNode(typeNode) || typeNode.typeArguments?.length !== 1) {
     return false;
@@ -79,7 +81,7 @@ function isBuiltInReadonlyUtilityReference(
     symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
   return (
     targetSymbol?.name === 'Readonly' &&
-    Boolean(targetSymbol.declarations?.some(isBuiltInReadonlyUtilityDeclaration))
+    Boolean(getDeclarations(targetSymbol).some(isBuiltInReadonlyUtilityDeclaration))
   );
 }
 
@@ -141,7 +143,7 @@ export function containsKeyofTypeOperator(typeNode: ts.TypeNode | undefined): bo
       return;
     }
 
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(typeNode);
 
@@ -163,7 +165,7 @@ export function containsKeyofTypeOperator(typeNode: ts.TypeNode | undefined): bo
  */
 export function substituteTypeParameterTypeNode(
   typeNode: ts.TypeNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   substitutions: Map<ts.Symbol, ts.TypeNode> | undefined,
 ): ts.TypeNode {
   let substituted = typeNode;
@@ -200,7 +202,7 @@ export function substituteTypeParameterTypeNode(
  */
 export function containsKeyofTypeNodeSubstitution(
   typeNode: ts.Node | undefined,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   substitutions: Map<ts.Symbol, ts.TypeNode> | undefined,
   includeExternalTypes = false,
   seenIndexedAccesses: ReadonlySet<ts.IndexedAccessTypeNode> = new Set(),
@@ -232,7 +234,7 @@ export function containsKeyofTypeNodeSubstitution(
         return;
       }
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(typeNode);
   return found;
@@ -250,7 +252,7 @@ export function containsKeyofTypeNodeSubstitution(
  */
 export function getPreservableKeyofTypeNode(
   typeNode: ts.TypeNode | undefined,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   substitutions?: Map<ts.Symbol, ts.TypeNode>,
   includeExternalTypes = false,
   seenIndexedAccesses: ReadonlySet<ts.IndexedAccessTypeNode> = new Set(),
@@ -310,7 +312,7 @@ export function getPreservableKeyofTypeNode(
  */
 export function containsKeyofTypeOperatorOrAlias(
   typeNode: ts.TypeNode | undefined,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   seenAliases: Set<ts.TypeAliasDeclaration> = new Set(),
   includeExternalTypes = false,
   substitutions?: Map<ts.Symbol, ts.TypeNode>,
@@ -396,7 +398,7 @@ export function containsKeyofTypeOperatorOrAlias(
     }
     const nextSeenIndexedAccesses = new Set(seenIndexedAccesses).add(unwrapped);
 
-    const indexType = checker.getTypeFromTypeNode(unwrapped.indexType);
+    const indexType = getTypeFromTypeNode(unwrapped.indexType, checker);
     let sourceTypeNodes = getIndexedAccessSourceTypeNodes(
       unwrapped,
       checker,
@@ -411,7 +413,7 @@ export function containsKeyofTypeOperatorOrAlias(
         substitutions,
       );
     }
-    if (!sourceTypeNodes && indexType.isNumberLiteral()) {
+    if (!sourceTypeNodes && indexType.isNumberLiteralType()) {
       sourceTypeNodes = getTupleLiteralIndexedSourceTypeNodes(
         unwrapped.objectType,
         indexType.value,
@@ -547,7 +549,7 @@ export function containsKeyofTypeOperatorOrAlias(
  */
 export function containsKeyofTypeReferenceArgumentOrAlias(
   typeNode: ts.TypeNode | undefined,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   includeExternalTypes = false,
   substitutions?: Map<ts.Symbol, ts.TypeNode>,
   seenIndexedAccesses: ReadonlySet<ts.IndexedAccessTypeNode> = new Set(),
@@ -577,7 +579,7 @@ export function containsKeyofTypeReferenceArgumentOrAlias(
         ) ?? false;
     }
     if (!found) {
-      ts.forEachChild(node, visit);
+      node.forEachChild(visit);
     }
   };
   visit(substituted);
@@ -648,7 +650,7 @@ function containsKeyofTypeReferenceArgumentInSource(typeNode: ts.TypeNode): bool
   }
 
   let found = false;
-  ts.forEachChild(typeNode, (child) => {
+  typeNode.forEachChild((child) => {
     if (!found && ts.isTypeNode(child)) {
       found = containsKeyofTypeReferenceArgumentInSource(child);
     }
@@ -685,7 +687,7 @@ function addSeenAliasInstantiation(
 function getAliasInstantiationKey(
   declaration: ts.TypeAliasDeclaration,
   substitutions: Map<ts.Symbol, ts.TypeNode> | undefined,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): string | undefined {
   if (!declaration.typeParameters?.length) {
     return undefined;
@@ -709,7 +711,7 @@ function getAliasInstantiationKey(
 function getAliasTypeNodeSubstitutions(
   declaration: ts.TypeAliasDeclaration,
   typeArguments: readonly ts.TypeNode[] | undefined,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   baseTypeNodes: Map<ts.Symbol, ts.TypeNode> | undefined,
 ): Map<ts.Symbol, ts.TypeNode> | undefined {
   return deriveTypeParameterBindings({
@@ -759,7 +761,7 @@ export function flattenIntersectionTypeNodes(
  */
 export function getIndexedAccessSourceTypeNode(
   typeNode: ts.TypeNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   includeExternalTypes = false,
   substitutions?: Map<ts.Symbol, ts.TypeNode>,
   seenIndexedAccesses: ReadonlySet<ts.IndexedAccessTypeNode> = new Set(),
@@ -789,9 +791,9 @@ export function getIndexedAccessSourceTypeNode(
     checker,
     substitutions,
   );
-  const objectType = checker.getTypeFromTypeNode(objectTypeNode);
-  const indexType = checker.getTypeFromTypeNode(indexTypeNode);
-  if (indexType.isNumberLiteral()) {
+  const objectType = getTypeFromTypeNode(objectTypeNode, checker);
+  const indexType = getTypeFromTypeNode(indexTypeNode, checker);
+  if (indexType.isNumberLiteralType()) {
     const tupleSource = getBoundTupleSourceTypeNode(
       objectTypeNode,
       checker,
@@ -887,7 +889,7 @@ export function getIndexedAccessSourceTypeNode(
     );
   }
   let property: ts.Symbol | undefined;
-  if (indexType.isStringLiteral()) {
+  if (indexType.isStringLiteralType()) {
     property = objectType.getProperty(indexType.value);
   } else if (indexType.flags & ts.TypeFlags.UniqueESSymbol) {
     property = getUniqueSymbolProperty(objectType, indexType, checker);
@@ -925,12 +927,12 @@ export function getIndexedAccessSourceTypeNode(
  */
 function getIndexInfoSourceTypeNode(
   indexInfo: ts.IndexInfo | undefined,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   includeExternalTypes: boolean,
   substitutions: Map<ts.Symbol, ts.TypeNode> | undefined,
   seenIndexedAccesses: ReadonlySet<ts.IndexedAccessTypeNode> = new Set(),
 ): ts.TypeNode | undefined {
-  const declaration = indexInfo?.declaration;
+  const declaration = indexInfo?.declaration?.resolve();
   const valueTypeNode =
     declaration && ts.isIndexSignatureDeclaration(declaration) ? declaration.type : undefined;
   if (
@@ -960,7 +962,7 @@ function getIndexInfoSourceTypeNode(
  */
 export function getSymbolIndexInfo(
   objectType: ts.Type,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): ts.IndexInfo | undefined {
   return checker
     .getIndexInfosOfType(objectType)
@@ -980,11 +982,11 @@ export function getSymbolIndexInfo(
 export function getUniqueSymbolProperty(
   objectType: ts.Type,
   indexType: ts.Type,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): ts.Symbol | undefined {
   return objectType.getProperties().find((property) =>
-    property.declarations?.some((declaration) => {
-      const name = (declaration as ts.NamedDeclaration).name;
+    getDeclarations(property).some((declaration) => {
+      const name = ts.getNameOfDeclaration(declaration);
       if (!name || !ts.isComputedPropertyName(name)) {
         return false;
       }
@@ -1011,7 +1013,7 @@ export function getUniqueSymbolProperty(
  */
 export function getIndexedAccessSourceTypeNodes(
   typeNode: ts.TypeNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   includeExternalTypes = false,
   substitutions?: Map<ts.Symbol, ts.TypeNode>,
 ): readonly ts.TypeNode[] | undefined {
@@ -1035,10 +1037,10 @@ export function getIndexedAccessSourceTypeNodes(
     return undefined;
   }
 
-  const objectType = checker.getTypeFromTypeNode(objectTypeNode);
+  const objectType = getTypeFromTypeNode(objectTypeNode, checker);
   const sources: ts.TypeNode[] = [];
   for (const selector of selectors) {
-    if (selector.isNumberLiteral()) {
+    if (selector.isNumberLiteralType()) {
       const tupleSources = getTupleLiteralIndexedSourceTypeNodes(
         objectTypeNode,
         selector.value,
@@ -1052,7 +1054,7 @@ export function getIndexedAccessSourceTypeNodes(
       }
     }
     let property: ts.Symbol | undefined;
-    if (selector.isStringLiteral() || selector.isNumberLiteral()) {
+    if (selector.isStringLiteralType() || selector.isNumberLiteralType()) {
       property = objectType.getProperty(String(selector.value));
     } else if (selector.flags & ts.TypeFlags.UniqueESSymbol) {
       property = getUniqueSymbolProperty(objectType, selector, checker);
@@ -1088,23 +1090,23 @@ export function getIndexedAccessSourceTypeNodes(
  */
 function getFiniteIndexedAccessSelectorTypes(
   indexTypeNode: ts.TypeNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): readonly ts.Type[] | undefined {
   const authoredIndex = unwrapParenthesizedTypeNode(indexTypeNode);
   const selectorTypes = ts.isUnionTypeNode(authoredIndex)
     ? authoredIndex.types.flatMap((member) => {
-        const semanticMember = checker.getTypeFromTypeNode(member);
-        return semanticMember.isUnion() ? semanticMember.types : [semanticMember];
+        const semanticMember = getTypeFromTypeNode(member, checker);
+        return semanticMember.isUnionType() ? semanticMember.getTypes() : [semanticMember];
       })
     : (() => {
-        const semanticIndex = checker.getTypeFromTypeNode(authoredIndex);
-        return semanticIndex.isUnion() ? semanticIndex.types : [semanticIndex];
+        const semanticIndex = getTypeFromTypeNode(authoredIndex, checker);
+        return semanticIndex.isUnionType() ? semanticIndex.getTypes() : [semanticIndex];
       })();
   const selectors: ts.Type[] = [];
   for (const selectorType of selectorTypes) {
     if (
-      selectorType.isStringLiteral() ||
-      selectorType.isNumberLiteral() ||
+      selectorType.isStringLiteralType() ||
+      selectorType.isNumberLiteralType() ||
       selectorType.flags & ts.TypeFlags.UniqueESSymbol
     ) {
       if (!selectors.includes(selectorType)) {
@@ -1150,7 +1152,7 @@ export function containsIndexedAccessUnionSource(typeNode: ts.TypeNode | undefin
  */
 export function getTupleNumberIndexedTypeNodes(
   typeNode: ts.TypeNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   includeExternalTypes = false,
   substitutions?: Map<ts.Symbol, ts.TypeNode>,
 ): readonly ts.TypeNode[] | undefined {
@@ -1188,7 +1190,7 @@ export function getTupleNumberIndexedTypeNodes(
  */
 function getTupleNumberIndexedSourcesFromTuple(
   tupleTypeNode: ts.TupleTypeNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   includeExternalTypes: boolean,
   substitutions: Map<ts.Symbol, ts.TypeNode> | undefined,
   seenTupleSources: readonly BoundTupleSourceTypeNode[] = [],
@@ -1261,7 +1263,7 @@ function getTupleNumberIndexedSourcesFromTuple(
 export function getTupleLiteralIndexedSourceTypeNodes(
   typeNode: ts.TypeNode,
   index: number,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   includeExternalTypes = false,
   substitutions?: Map<ts.Symbol, ts.TypeNode>,
 ): readonly ts.TypeNode[] | undefined {
@@ -1289,7 +1291,7 @@ export function getTupleLiteralIndexedSourceTypeNodes(
  */
 function getArrayIndexedElementTypeNode(
   typeNode: ts.TypeNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   includeExternalTypes: boolean,
   substitutions: Map<ts.Symbol, ts.TypeNode> | undefined,
   seenAliases: Set<ts.TypeAliasDeclaration> = new Set(),
@@ -1357,7 +1359,7 @@ function getArrayIndexedElementTypeNode(
 function getTupleIndexedElementSourceTypeNodes(
   tupleTypeNode: ts.TupleTypeNode,
   index: number,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   includeExternalTypes: boolean,
   substitutions: Map<ts.Symbol, ts.TypeNode> | undefined,
   seenTupleSources: readonly BoundTupleSourceTypeNode[] = [],
@@ -1447,7 +1449,7 @@ function getTupleIndexedElementSourceTypeNodes(
  */
 function getFiniteTupleElementSourceTypeNodes(
   tupleTypeNode: ts.TupleTypeNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   includeExternalTypes: boolean,
   substitutions: Map<ts.Symbol, ts.TypeNode> | undefined,
   seenTupleSources: readonly BoundTupleSourceTypeNode[],
@@ -1463,7 +1465,7 @@ function getFiniteTupleElementSourceTypeNodes(
 
 function getFiniteTupleElementSourceTypeNodesFromElements(
   tupleElements: readonly ts.TypeNode[],
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   includeExternalTypes: boolean,
   substitutions: Map<ts.Symbol, ts.TypeNode> | undefined,
   seenTupleSources: readonly BoundTupleSourceTypeNode[],
@@ -1555,7 +1557,7 @@ function areTypeNodeSubstitutionsIdentical(
  */
 export function getIndexedAccessKeyofSourceTypeNode(
   typeNode: ts.TypeNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   includeExternalTypes = false,
   substitutions?: Map<ts.Symbol, ts.TypeNode>,
   seenIndexedAccesses: ReadonlySet<ts.IndexedAccessTypeNode> = new Set(),
@@ -1593,9 +1595,9 @@ export function getIndexedAccessKeyofSourceTypeNode(
  */
 export function getPropertyTypeNode(
   property: ts.Symbol | undefined,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): ts.TypeNode | undefined {
-  const declarations = property?.declarations ?? [];
+  const declarations = getDeclarations(property);
   const getterTypeNode = declarations.find(
     (declaration): declaration is ts.GetAccessorDeclaration =>
       ts.isGetAccessorDeclaration(declaration) && declaration.type != null,
@@ -1608,9 +1610,9 @@ export function getPropertyTypeNode(
   let hasUnannotatedReadableDeclaration = false;
   for (const declaration of declarations) {
     if (
-      ts.isPropertySignature(declaration) ||
+      ts.isPropertySignatureDeclaration(declaration) ||
       ts.isPropertyDeclaration(declaration) ||
-      ts.isParameter(declaration) ||
+      ts.isParameterDeclaration(declaration) ||
       ts.isGetAccessorDeclaration(declaration)
     ) {
       if (declaration.type) {
@@ -1641,13 +1643,13 @@ export function getPropertyTypeNode(
   if (!first) {
     return undefined;
   }
-  const firstType = checker.getTypeFromTypeNode(first);
+  const firstType = getTypeFromTypeNode(first, checker);
   const firstText = first.getText();
   return candidates.every((candidate) => {
     if (candidate.getText() !== firstText) {
       return false;
     }
-    const candidateType = checker.getTypeFromTypeNode(candidate);
+    const candidateType = getTypeFromTypeNode(candidate, checker);
     return (
       candidateType === firstType || areSemanticTypesEquivalent(candidateType, firstType, checker)
     );
@@ -1687,7 +1689,7 @@ export interface BoundTupleTypeNode {
  */
 export function getBoundTupleTypeNode(
   typeNode: ts.TypeNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   typeParameterSubstitutions?: Map<ts.Symbol, ts.Type>,
   typeParameterTypeNodeSubstitutions?: Map<ts.Symbol, ts.TypeNode>,
   includeExternalTypes = false,
@@ -1705,7 +1707,7 @@ export function getBoundTupleTypeNode(
 
 function getBoundTupleSourceTypeNode(
   typeNode: ts.TypeNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   includeExternalTypes: boolean,
   substitutions: Map<ts.Symbol, ts.TypeNode> | undefined,
   seen: Set<ts.TypeAliasDeclaration> = new Set(),
@@ -1729,7 +1731,7 @@ function getBoundTupleSourceTypeNode(
 
 function followBoundTupleTypeNode(
   typeNode: ts.TypeNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   typeParameterSubstitutions: Map<ts.Symbol, ts.Type> | undefined,
   typeParameterTypeNodeSubstitutions: Map<ts.Symbol, ts.TypeNode> | undefined,
   includeExternalTypes: boolean,
@@ -1793,7 +1795,7 @@ function followBoundTupleTypeNode(
 
 function followTypeAliasToKeyofSource(
   typeNode: ts.TypeNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   includeExternalTypes: boolean,
   substitutions: Map<ts.Symbol, ts.TypeNode> | undefined,
   seen: Set<ts.TypeAliasDeclaration> = new Set(),

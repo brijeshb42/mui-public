@@ -1,5 +1,5 @@
-import type { FunctionDeclaration } from 'typescript';
-import type ts from 'typescript';
+import type { FunctionDeclaration } from '../../ts';
+import type * as ts from '../../ts';
 import type { ScopedParserContext } from '../../parserContext';
 import { FunctionNode } from '../../models';
 import type { AnyType } from '../../models';
@@ -10,6 +10,7 @@ import type {
   TypeResolutionSession,
 } from '../typeResolutionTypes';
 import { parseCallSignature } from './signatureParser';
+import { getValueDeclaration } from '../symbolDeclarations';
 
 // Callable type handling lives in one resolver module. The
 // exported resolver selects call-signature types, while signatureParser owns
@@ -45,14 +46,15 @@ function buildFunctionNodeFromType(
     return undefined;
   }
 
-  const symbol = type.aliasSymbol ?? type.getSymbol();
+  const symbol = type.getAliasSymbol() ?? type.getSymbol();
 
   // Functions with `export default` are named "default" in the type checker.
   // Keep the session-computed TypeName for every other callable so aliases
   // recovered from authored type nodes retain their namespace and type args.
   if (typeName?.name === 'default') {
     typeName = new TypeName(
-      (symbol?.valueDeclaration as FunctionDeclaration | undefined)?.name?.getText() ?? 'default',
+      (getValueDeclaration(symbol) as FunctionDeclaration | undefined)?.name?.getText() ??
+        'default',
       typeName.namespaces,
       typeName.typeArguments,
     );

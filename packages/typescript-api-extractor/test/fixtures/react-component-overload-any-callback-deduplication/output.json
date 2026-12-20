@@ -10,6 +10,44 @@
 				},
 				"props": [
 					{
+						"name": "onItemSelect",
+						"type": {
+							"kind": "union",
+							"types": [
+								{
+									"kind": "function",
+									"callSignatures": [
+										{
+											"parameters": [
+												{
+													"type": {
+														"name": "ItemValue",
+														"kind": "typeParameter"
+													},
+													"name": "itemValue",
+													"optional": false
+												}
+											],
+											"returnValueType": {
+												"kind": "intrinsic",
+												"intrinsic": "void"
+											}
+										}
+									]
+								},
+								{
+									"kind": "intrinsic",
+									"intrinsic": "undefined"
+								}
+							]
+						},
+						"documentation": {
+							"description": "Callback that receives the item value.\nShould be deduplicated when one overload has `any` and another has concrete type.",
+							"tags": []
+						},
+						"optional": true
+					},
+					{
 						"name": "filter",
 						"type": {
 							"kind": "union",
@@ -89,44 +127,6 @@
 						},
 						"documentation": {
 							"description": "Filter function with nested callback.\nBoth outer and inner callbacks should be deduplicated.",
-							"tags": []
-						},
-						"optional": true
-					},
-					{
-						"name": "onItemSelect",
-						"type": {
-							"kind": "union",
-							"types": [
-								{
-									"kind": "function",
-									"callSignatures": [
-										{
-											"parameters": [
-												{
-													"type": {
-														"name": "ItemValue",
-														"kind": "typeParameter"
-													},
-													"name": "itemValue",
-													"optional": false
-												}
-											],
-											"returnValueType": {
-												"kind": "intrinsic",
-												"intrinsic": "void"
-											}
-										}
-									]
-								},
-								{
-									"kind": "intrinsic",
-									"intrinsic": "undefined"
-								}
-							]
-						},
-						"documentation": {
-							"description": "Callback that receives the item value.\nShould be deduplicated when one overload has `any` and another has concrete type.",
 							"tags": []
 						},
 						"optional": true

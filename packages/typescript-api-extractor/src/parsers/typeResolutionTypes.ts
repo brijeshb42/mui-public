@@ -1,4 +1,4 @@
-import type ts from 'typescript';
+import type * as ts from '../ts';
 import type { AnyType } from '../models';
 import type { TypeName } from '../models/typeName';
 import type { ScopedParserContext } from '../parserContext';

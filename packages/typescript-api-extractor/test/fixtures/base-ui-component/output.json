@@ -617,57 +617,6 @@
 										},
 										"properties": [
 											{
-												"name": "className",
-												"type": {
-													"kind": "union",
-													"types": [
-														{
-															"kind": "intrinsic",
-															"intrinsic": "string"
-														},
-														{
-															"kind": "function",
-															"callSignatures": [
-																{
-																	"parameters": [
-																		{
-																			"type": {
-																				"kind": "object",
-																				"typeName": {
-																					"name": "State",
-																					"namespaces": ["BaseUIComponent1"]
-																				},
-																				"properties": [
-																					{
-																						"name": "state",
-																						"type": {
-																							"kind": "intrinsic",
-																							"intrinsic": "string"
-																						},
-																						"optional": false
-																					}
-																				]
-																			},
-																			"name": "state",
-																			"optional": false
-																		}
-																	],
-																	"returnValueType": {
-																		"kind": "intrinsic",
-																		"intrinsic": "string"
-																	}
-																}
-															]
-														},
-														{
-															"kind": "intrinsic",
-															"intrinsic": "undefined"
-														}
-													]
-												},
-												"optional": true
-											},
-											{
 												"name": "value",
 												"type": {
 													"kind": "intrinsic",
@@ -762,6 +711,57 @@
 																"kind": "package",
 																"name": "@types/react"
 															}
+														},
+														{
+															"kind": "intrinsic",
+															"intrinsic": "undefined"
+														}
+													]
+												},
+												"optional": true
+											},
+											{
+												"name": "className",
+												"type": {
+													"kind": "union",
+													"types": [
+														{
+															"kind": "intrinsic",
+															"intrinsic": "string"
+														},
+														{
+															"kind": "function",
+															"callSignatures": [
+																{
+																	"parameters": [
+																		{
+																			"type": {
+																				"kind": "object",
+																				"typeName": {
+																					"name": "State",
+																					"namespaces": ["BaseUIComponent1"]
+																				},
+																				"properties": [
+																					{
+																						"name": "state",
+																						"type": {
+																							"kind": "intrinsic",
+																							"intrinsic": "string"
+																						},
+																						"optional": false
+																					}
+																				]
+																			},
+																			"name": "state",
+																			"optional": false
+																		}
+																	],
+																	"returnValueType": {
+																		"kind": "intrinsic",
+																		"intrinsic": "string"
+																	}
+																}
+															]
 														},
 														{
 															"kind": "intrinsic",
@@ -1223,57 +1223,6 @@
 								],
 								"properties": [
 									{
-										"name": "className",
-										"type": {
-											"kind": "union",
-											"types": [
-												{
-													"kind": "intrinsic",
-													"intrinsic": "string"
-												},
-												{
-													"kind": "function",
-													"callSignatures": [
-														{
-															"parameters": [
-																{
-																	"type": {
-																		"kind": "object",
-																		"typeName": {
-																			"name": "State",
-																			"namespaces": ["BaseUIComponent1"]
-																		},
-																		"properties": [
-																			{
-																				"name": "state",
-																				"type": {
-																					"kind": "intrinsic",
-																					"intrinsic": "string"
-																				},
-																				"optional": false
-																			}
-																		]
-																	},
-																	"name": "state",
-																	"optional": false
-																}
-															],
-															"returnValueType": {
-																"kind": "intrinsic",
-																"intrinsic": "string"
-															}
-														}
-													]
-												},
-												{
-													"kind": "intrinsic",
-													"intrinsic": "undefined"
-												}
-											]
-										},
-										"optional": true
-									},
-									{
 										"name": "value",
 										"type": {
 											"kind": "intrinsic",
@@ -1368,6 +1317,57 @@
 														"kind": "package",
 														"name": "@types/react"
 													}
+												},
+												{
+													"kind": "intrinsic",
+													"intrinsic": "undefined"
+												}
+											]
+										},
+										"optional": true
+									},
+									{
+										"name": "className",
+										"type": {
+											"kind": "union",
+											"types": [
+												{
+													"kind": "intrinsic",
+													"intrinsic": "string"
+												},
+												{
+													"kind": "function",
+													"callSignatures": [
+														{
+															"parameters": [
+																{
+																	"type": {
+																		"kind": "object",
+																		"typeName": {
+																			"name": "State",
+																			"namespaces": ["BaseUIComponent1"]
+																		},
+																		"properties": [
+																			{
+																				"name": "state",
+																				"type": {
+																					"kind": "intrinsic",
+																					"intrinsic": "string"
+																				},
+																				"optional": false
+																			}
+																		]
+																	},
+																	"name": "state",
+																	"optional": false
+																}
+															],
+															"returnValueType": {
+																"kind": "intrinsic",
+																"intrinsic": "string"
+															}
+														}
+													]
 												},
 												{
 													"kind": "intrinsic",
@@ -1806,57 +1806,6 @@
 				},
 				"props": [
 					{
-						"name": "className",
-						"type": {
-							"kind": "union",
-							"types": [
-								{
-									"kind": "intrinsic",
-									"intrinsic": "string"
-								},
-								{
-									"kind": "function",
-									"callSignatures": [
-										{
-											"parameters": [
-												{
-													"type": {
-														"kind": "object",
-														"typeName": {
-															"name": "State",
-															"namespaces": ["BaseUIComponent1"]
-														},
-														"properties": [
-															{
-																"name": "state",
-																"type": {
-																	"kind": "intrinsic",
-																	"intrinsic": "string"
-																},
-																"optional": false
-															}
-														]
-													},
-													"name": "state",
-													"optional": false
-												}
-											],
-											"returnValueType": {
-												"kind": "intrinsic",
-												"intrinsic": "string"
-											}
-										}
-									]
-								},
-								{
-									"kind": "intrinsic",
-									"intrinsic": "undefined"
-								}
-							]
-						},
-						"optional": true
-					},
-					{
 						"name": "value",
 						"type": {
 							"kind": "intrinsic",
@@ -1951,6 +1900,57 @@
 										"kind": "package",
 										"name": "@types/react"
 									}
+								},
+								{
+									"kind": "intrinsic",
+									"intrinsic": "undefined"
+								}
+							]
+						},
+						"optional": true
+					},
+					{
+						"name": "className",
+						"type": {
+							"kind": "union",
+							"types": [
+								{
+									"kind": "intrinsic",
+									"intrinsic": "string"
+								},
+								{
+									"kind": "function",
+									"callSignatures": [
+										{
+											"parameters": [
+												{
+													"type": {
+														"kind": "object",
+														"typeName": {
+															"name": "State",
+															"namespaces": ["BaseUIComponent1"]
+														},
+														"properties": [
+															{
+																"name": "state",
+																"type": {
+																	"kind": "intrinsic",
+																	"intrinsic": "string"
+																},
+																"optional": false
+															}
+														]
+													},
+													"name": "state",
+													"optional": false
+												}
+											],
+											"returnValueType": {
+												"kind": "intrinsic",
+												"intrinsic": "string"
+											}
+										}
+									]
 								},
 								{
 									"kind": "intrinsic",

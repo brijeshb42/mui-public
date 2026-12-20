@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import * as ts from '../../ts';
 import { IntrinsicNode, TypeParameterNode, UnionNode, withTypeName } from '../../models';
 import type { AnyType } from '../../models';
 import type { TypeResolutionRequest, TypeResolutionSession } from '../typeResolutionTypes';
@@ -10,6 +10,8 @@ import {
   substituteTypeParameterTypeNode,
   unwrapParenthesizedTypeNode,
 } from './typeOperatorTypeNodes';
+import { getDeclarations } from '../symbolDeclarations';
+import { isTypeScriptLibDeclaration } from '../typeContainerUtils';
 
 // Special resolvers cover TypeScript-internal or context-sensitive
 // shapes that do not map directly to one public model node. They either
@@ -27,19 +29,19 @@ export function resolveTypeParameterType(
 ): AnyType | undefined {
   const { checker, typeParameterSubstitutions } = session.context;
 
-  if (!hasExactFlag(type, ts.TypeFlags.TypeParameter) || !type.symbol) {
+  const symbol = type.getSymbol();
+  if (!hasExactFlag(type, ts.TypeFlags.TypeParameter) || !symbol) {
     return undefined;
   }
 
-  const substitution = typeParameterSubstitutions?.get(type.symbol);
+  const substitution = typeParameterSubstitutions?.get(symbol);
   if (
     substitution &&
     substitution !== type &&
-    (!(substitution.flags & ts.TypeFlags.TypeParameter) || substitution.symbol !== type.symbol)
+    (!(substitution.flags & ts.TypeFlags.TypeParameter) || substitution.getSymbol() !== symbol)
   ) {
-    const directTypeNodeSubstitution = session.context.typeParameterTypeNodeSubstitutions?.get(
-      type.symbol,
-    );
+    const directTypeNodeSubstitution =
+      session.context.typeParameterTypeNodeSubstitutions?.get(symbol);
     const substitutedTypeNode = typeNode
       ? substituteTypeParameterTypeNode(
           typeNode,
@@ -62,16 +64,16 @@ export function resolveTypeParameterType(
   // This handles cases where TypeScript doesn't fully instantiate generic parameters,
   // but the typeNode (authored code) references the actual concrete type.
   if (typeNode && ts.isTypeReferenceNode(typeNode)) {
-    const symbol = checker.getSymbolAtLocation(typeNode.typeName);
-    if (symbol && !(symbol.flags & ts.SymbolFlags.TypeParameter)) {
-      const symbolType = checker.getDeclaredTypeOfSymbol(symbol);
+    const referencedSymbol = checker.getSymbolAtLocation(typeNode.typeName);
+    if (referencedSymbol && !(referencedSymbol.flags & ts.SymbolFlags.TypeParameter)) {
+      const symbolType = checker.getDeclaredTypeOfSymbol(referencedSymbol);
       if (symbolType && !hasExactFlag(symbolType, ts.TypeFlags.TypeParameter)) {
         return session.resolve(symbolType, typeNode);
       }
     }
   }
 
-  const declaration = type.symbol.declarations?.[0] as ts.TypeParameterDeclaration | undefined;
+  const declaration = getDeclarations(symbol)[0] as ts.TypeParameterDeclaration | undefined;
   let constraint: AnyType | undefined;
   if (declaration?.constraint) {
     const shouldPreserveConstraintSyntax = containsKeyofTypeOperatorOrAlias(
@@ -93,18 +95,18 @@ export function resolveTypeParameterType(
   }
 
   return new TypeParameterNode(
-    type.symbol.name,
+    symbol.name,
     constraint,
-    declaration?.default
+    declaration?.defaultType
       ? session.resolve(
-          checker.getTypeAtLocation(declaration.default),
+          checker.getTypeAtLocation(declaration.defaultType),
           containsKeyofTypeOperatorOrAlias(
-            declaration.default,
+            declaration.defaultType,
             checker,
             new Set(),
             session.context.includeExternalTypes,
           )
-            ? declaration.default
+            ? declaration.defaultType
             : undefined,
         )
       : undefined,
@@ -148,8 +150,8 @@ export function resolveExtractUtilityType(
 
   const conditionalType = type as ts.ConditionalType;
   if (
-    !isBuiltInExtractSymbol(conditionalType.root.aliasSymbol) ||
-    !isIndexLikeType(conditionalType.checkType)
+    !isBuiltInExtractSymbol(conditionalType.getRoot().alias?.symbol) ||
+    !isIndexLikeType(conditionalType.getCheckType())
   ) {
     return undefined;
   }
@@ -167,12 +169,7 @@ function isIndexLikeType(type: ts.Type): boolean {
 }
 
 function isBuiltInExtractSymbol(symbol: ts.Symbol | undefined): boolean {
-  return (
-    symbol?.getName() === 'Extract' &&
-    symbol.declarations?.some((declaration) =>
-      /[\\/]typescript[\\/]lib[\\/]lib\.[^\\/]+\.d\.ts$/.test(declaration.getSourceFile().fileName),
-    ) === true
-  );
+  return symbol?.name === 'Extract' && getDeclarations(symbol).some(isTypeScriptLibDeclaration);
 }
 
 /**
@@ -201,21 +198,18 @@ export function resolveConditionalType(
     )
       ? branchTypeNode
       : undefined;
-  if (conditionalType.resolvedTrueType && conditionalType.resolvedFalseType) {
+  if (conditionalType.getTrueType() && conditionalType.getFalseType()) {
     return new UnionNode(undefined, [
-      session.resolve(conditionalType.resolvedTrueType, preservableBranchTypeNode(trueTypeNode)),
-      session.resolve(conditionalType.resolvedFalseType, preservableBranchTypeNode(falseTypeNode)),
+      session.resolve(conditionalType.getTrueType(), preservableBranchTypeNode(trueTypeNode)),
+      session.resolve(conditionalType.getFalseType(), preservableBranchTypeNode(falseTypeNode)),
     ]);
   }
-  if (conditionalType.resolvedTrueType) {
-    return session.resolve(
-      conditionalType.resolvedTrueType,
-      preservableBranchTypeNode(trueTypeNode),
-    );
+  if (conditionalType.getTrueType()) {
+    return session.resolve(conditionalType.getTrueType(), preservableBranchTypeNode(trueTypeNode));
   }
-  if (conditionalType.resolvedFalseType) {
+  if (conditionalType.getFalseType()) {
     return session.resolve(
-      conditionalType.resolvedFalseType,
+      conditionalType.getFalseType(),
       preservableBranchTypeNode(falseTypeNode),
     );
   }
@@ -289,17 +283,19 @@ export function resolveGenericIndexedAccessType(
   // properties to the checker's reading; functions, such as a store's selectors, gain nothing.
   const baseConstraint = session.context.checker.getBaseConstraintOfType(type);
   if (
-    !baseConstraint?.isUnion() ||
-    baseConstraint.types.some(
-      (member) => !isObjectWithoutSignatures(member) || hasDependencyProperty(member, session),
-    )
+    !baseConstraint?.isUnionType() ||
+    baseConstraint
+      .getTypes()
+      .some(
+        (member) => !isObjectWithoutSignatures(member) || hasDependencyProperty(member, session),
+      )
   ) {
     return undefined;
   }
 
   const resolved = new UnionNode(
     undefined,
-    baseConstraint.types.map((member) => session.resolve(member, undefined)),
+    baseConstraint.getTypes().map((member) => session.resolve(member, undefined)),
   );
   return typeName ? withTypeName(resolved, typeName) : resolved;
 }
@@ -330,9 +326,10 @@ function isObjectWithoutSignatures(member: ts.Type): boolean {
 }
 
 function hasDependencyProperty(member: ts.Type, session: TypeResolutionSession): boolean {
-  return session.context.checker
-    .getPropertiesOfType(member)
-    .some((property) => property.declarations?.every(isNodeModulesDeclaration) ?? false);
+  return session.context.checker.getPropertiesOfType(member).some((property) => {
+    const declarations = getDeclarations(property);
+    return declarations.length > 0 && declarations.every(isNodeModulesDeclaration);
+  });
 }
 
 /**
@@ -347,8 +344,8 @@ export function resolveSubstitutionFallback(
   const substitutionType = type as ts.SubstitutionType;
 
   return (
-    resolveSubstitutionCandidate(substitutionType.baseType, session) ??
-    resolveSubstitutionCandidate(substitutionType.constraint, session)
+    resolveSubstitutionCandidate(substitutionType.getBaseType(), session) ??
+    resolveSubstitutionCandidate(substitutionType.getConstraint(), session)
   );
 }
 

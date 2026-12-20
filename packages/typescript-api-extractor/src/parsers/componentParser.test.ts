@@ -1,13 +1,12 @@
 import path from 'node:path';
-import ts from 'typescript';
 import { expect, it } from 'vitest';
-import { loadConfig, parseFromProgram } from '../index';
+import { createProgram, loadConfig, parseFromProgram } from '../index';
 
 const returnTypesInput = path.resolve(
   __dirname,
   '../../test/fixtures/react-component-return-types/input.tsx',
 );
-const program = ts.createProgram(
+const program = createProgram(
   [returnTypesInput],
   loadConfig(path.resolve(__dirname, '../../test/tsconfig.json')).options,
 );

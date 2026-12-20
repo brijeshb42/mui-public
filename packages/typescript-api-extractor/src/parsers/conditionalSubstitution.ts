@@ -1,12 +1,15 @@
 import path from 'node:path';
-import ts from 'typescript';
+import * as ts from '../ts';
 import { TypeName, withTypeName } from '../models';
 import type { ExportNode } from '../models';
 import type { ScopedParserContext } from '../parserContext';
 import { createParserContext } from '../parserContextFactory';
 import { getFullName } from './common';
 import { parseExport } from './exportParser';
+import { createProgramWithReplacedFiles } from '../typescriptApi';
 import { unwrapParenthesizedTypeNode } from './typeResolvers/typeOperatorTypeNodes';
+import { getDeclarations } from './symbolDeclarations';
+import { getTypeFromTypeNode } from './syntaxUtils';
 
 /** Branch shapes an export is named after, since they carry no name of their own. */
 const namedBranchKinds = new Set(['object', 'union', 'intersection', 'function', 'tuple', 'array']);
@@ -141,7 +144,7 @@ export function substituteConditionalExports(
       continue;
     }
 
-    const declaration = symbol.declarations?.find(ts.isTypeAliasDeclaration);
+    const declaration = getDeclarations(symbol).find(ts.isTypeAliasDeclaration);
     const existing = declaration && candidates.get(declaration);
     if (existing) {
       existing.exportNodes.push(exportNode);
@@ -164,7 +167,7 @@ export function substituteConditionalExports(
     const probe =
       testedParameters !== undefined &&
       testedParameters.size > 0 &&
-      createProbe(declaration, conditional.root.node);
+      createProbe(declaration, getConditionalNode(conditional));
     if (!probe) {
       continue;
     }
@@ -230,86 +233,90 @@ export function substituteConditionalExports(
     return replacements;
   }
 
-  const { companionProgram, getFailures } = createCompanionProgram(program, insertions);
-  const companionChecker = companionProgram.getTypeChecker();
-  const aliasesByName = new Map<string, ts.TypeAliasDeclaration>();
-  for (const fileName of new Set(
-    Array.from(insertions.keys(), (declaration) => declaration.getSourceFile().fileName),
-  )) {
-    collectGeneratedAliases(
-      companionProgram.getSourceFile(fileName)!,
-      generatedNames,
-      aliasesByName,
-    );
-  }
+  const { companionProgram, getFailures, dispose } = createCompanionProgram(program, insertions);
+  try {
+    const companionChecker = companionProgram.getProject().checker;
+    const aliasesByName = new Map<string, ts.TypeAliasDeclaration>();
+    for (const fileName of new Set(
+      Array.from(insertions.keys(), (declaration) => declaration.getSourceFile().fileName),
+    )) {
+      collectGeneratedAliases(
+        companionProgram.getSourceFile(fileName)!,
+        generatedNames,
+        aliasesByName,
+      );
+    }
 
-  for (const candidate of candidates.values()) {
-    const wide = readProbe(candidate.wideProbeName, aliasesByName, companionChecker);
-    const narrow = readProbe(candidate.narrowProbeName, aliasesByName, companionChecker);
-    const full = readProbe(candidate.fullProbeName, aliasesByName, companionChecker);
-    if (wide === 'error' || narrow === 'error' || full === 'error') {
-      const failures = getFailures();
-      const failed = candidate.chain.find((declaration) => failures.has(declaration));
-      if (failed) {
-        reportFailure(candidate.declaration, failed, failures.get(failed)!, context);
+    for (const candidate of candidates.values()) {
+      const wide = readProbe(candidate.wideProbeName, aliasesByName, companionChecker);
+      const narrow = readProbe(candidate.narrowProbeName, aliasesByName, companionChecker);
+      const full = readProbe(candidate.fullProbeName, aliasesByName, companionChecker);
+      if (wide === 'error' || narrow === 'error' || full === 'error') {
+        const failures = getFailures();
+        const failed = candidate.chain.find((declaration) => failures.has(declaration));
+        if (failed) {
+          reportFailure(candidate.declaration, failed, failures.get(failed)!, context);
+        }
+        continue;
       }
-      continue;
-    }
-    // The companion is resolved at the whole constraint, so it must take the same branch as
-    // its members: a condition like `IsUnion<K>` holds for `'a' | 'b'` and for neither member.
-    if (wide !== narrow || wide !== full || (wide !== 'T' && wide !== 'F')) {
-      continue;
-    }
+      // The companion is resolved at the whole constraint, so it must take the same branch as
+      // its members: a condition like `IsUnion<K>` holds for `'a' | 'b'` and for neither member.
+      if (wide !== narrow || wide !== full || (wide !== 'T' && wide !== 'F')) {
+        continue;
+      }
 
-    const companion = getGeneratedAlias(candidate.companionName, aliasesByName);
-    const companionSymbol = companionChecker.getSymbolAtLocation(companion.name)!;
-    const companionContext = createParserContext(
-      companionChecker,
-      companion.getSourceFile(),
-      companionProgram,
-      {
-        shouldInclude: context.shouldInclude,
-        shouldResolveObject: context.shouldResolveObject,
-        includeExternalTypes: context.includeExternalTypes,
-        typeOperatorOutput: context.typeOperatorOutput,
-        // Everything this resolves, the original parse of the export already resolved and
-        // reported at its real location. Locations here are shifted by the generated aliases.
-        onWarning: () => {},
-      },
-    );
-    const [companionExport] = parseExport(companionSymbol, companionContext) ?? [];
-    if (!companionExport) {
-      throw new Error(`The generated alias ${candidate.companionName} could not be parsed.`);
-    }
+      const companion = getGeneratedAlias(candidate.companionName, aliasesByName);
+      const companionSymbol = companionChecker.getSymbolAtLocation(companion.name)!;
+      const companionContext = createParserContext(
+        companionChecker,
+        companion.getSourceFile(),
+        companionProgram,
+        {
+          shouldInclude: context.shouldInclude,
+          shouldResolveObject: context.shouldResolveObject,
+          includeExternalTypes: context.includeExternalTypes,
+          typeOperatorOutput: context.typeOperatorOutput,
+          // Everything this resolves, the original parse of the export already resolved and
+          // reported at its real location. Locations here are shifted by the generated aliases.
+          onWarning: () => {},
+        },
+      );
+      const [companionExport] = parseExport(companionSymbol, companionContext) ?? [];
+      if (!companionExport) {
+        throw new Error(`The generated alias ${candidate.companionName} could not be parsed.`);
+      }
 
-    // An undecided conditional whose branches stay a union carries no name, so it is named
-    // after the generic alias, with its type parameters as the type arguments.
-    const aliasTypeName = getFullName(
-      checker.getTypeAtLocation(candidate.declaration.name),
-      undefined,
-      context,
-    );
-    for (const exportNode of candidate.exportNodes) {
-      const exportTypeName = 'typeName' in exportNode.type ? exportNode.type.typeName : undefined;
-      // A namespaced export is renamed after its namespace even without a type to name.
-      const typeName = exportTypeName
-        ? new TypeName(
-            exportTypeName.name,
-            exportTypeName.namespaces,
-            exportTypeName.typeArguments ?? aliasTypeName?.typeArguments,
-          )
-        : aliasTypeName;
-      // A primitive, literal or named type, such as `string` or `Promise<string>`, is
-      // documented as itself: renaming it would erase its name or refer back to the alias.
-      if (namedBranchKinds.has(companionExport.type.kind) && typeName) {
-        replacements.set(
-          exportNode,
-          exportNode.withType(withTypeName(companionExport.type, typeName)),
-        );
-      } else {
-        replacements.set(exportNode, exportNode.withType(companionExport.type));
+      // An undecided conditional whose branches stay a union carries no name, so it is named
+      // after the generic alias, with its type parameters as the type arguments.
+      const aliasTypeName = getFullName(
+        checker.getTypeAtLocation(candidate.declaration.name),
+        undefined,
+        context,
+      );
+      for (const exportNode of candidate.exportNodes) {
+        const exportTypeName = 'typeName' in exportNode.type ? exportNode.type.typeName : undefined;
+        // A namespaced export is renamed after its namespace even without a type to name.
+        const typeName = exportTypeName
+          ? new TypeName(
+              exportTypeName.name,
+              exportTypeName.namespaces,
+              exportTypeName.typeArguments ?? aliasTypeName?.typeArguments,
+            )
+          : aliasTypeName;
+        // A primitive, literal or named type, such as `string` or `Promise<string>`, is
+        // documented as itself: renaming it would erase its name or refer back to the alias.
+        if (namedBranchKinds.has(companionExport.type.kind) && typeName) {
+          replacements.set(
+            exportNode,
+            exportNode.withType(withTypeName(companionExport.type, typeName)),
+          );
+        } else {
+          replacements.set(exportNode, exportNode.withType(companionExport.type));
+        }
       }
     }
+  } finally {
+    dispose();
   }
 
   return replacements;
@@ -328,13 +335,15 @@ function getProjectConditional(
   declaration: ts.TypeAliasDeclaration,
   program: ts.Program,
 ): ts.ConditionalType | undefined {
-  const aliasType = program.getTypeChecker().getTypeAtLocation(declaration.name);
+  const aliasType = program.getProject().checker.getTypeAtLocation(declaration.name);
   if (!(aliasType.flags & ts.TypeFlags.Conditional)) {
     return undefined;
   }
 
   const conditional = aliasType as ts.ConditionalType;
-  return isFromDependency(conditional.root.node.getSourceFile(), program) ? undefined : conditional;
+  return isFromDependency(getConditionalNode(conditional).getSourceFile(), program)
+    ? undefined
+    : conditional;
 }
 
 /**
@@ -352,15 +361,15 @@ function getProjectConditional(
 function getTestedTypeParameters(
   typeParameters: ts.NodeArray<ts.TypeParameterDeclaration>,
   conditional: ts.ConditionalType,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): Set<ts.TypeParameterDeclaration> | undefined {
   // Both sides of the condition, but not the conditional's own alias arguments, which list
   // every type parameter of the alias.
   const referenced = new Set<ts.Type>();
   const visited = new Set<ts.Type>();
   if (
-    !collectTypeParameters(conditional.checkType, checker, referenced, visited) ||
-    !collectTypeParameters(conditional.extendsType, checker, referenced, visited)
+    !collectTypeParameters(conditional.getCheckType(), checker, referenced, visited) ||
+    !collectTypeParameters(conditional.getExtendsType(), checker, referenced, visited)
   ) {
     return undefined;
   }
@@ -376,34 +385,34 @@ function getTestedTypeParameters(
  * `Column extends { id: infer Id } ? … : never`, resolves each member of a union constraint
  * on its own, so no branch is lost at the whole constraint.
  */
-function hasNonDistributiveBranch(
-  conditional: ts.ConditionalType,
-  checker: ts.TypeChecker,
-): boolean {
-  const { trueType, falseType } = conditional.root.node;
+function hasNonDistributiveBranch(conditional: ts.ConditionalType, checker: ts.Checker): boolean {
+  const { trueType, falseType } = getConditionalNode(conditional);
   return [trueType, falseType].some(
     (branch) =>
       hasNonDistributiveSyntax(branch, checker) ||
-      isOrHoldsNonDistributive(checker.getTypeFromTypeNode(branch)),
+      isOrHoldsNonDistributive(getTypeFromTypeNode(branch, checker)),
   );
 }
 
-function hasNonDistributiveSyntax(node: ts.Node, checker: ts.TypeChecker): boolean {
+function hasNonDistributiveSyntax(node: ts.Node, checker: ts.Checker): boolean {
   if (ts.isConditionalTypeNode(node)) {
     return (
-      isOrHoldsNonDistributive(checker.getTypeFromTypeNode(node)) ||
+      isOrHoldsNonDistributive(getTypeFromTypeNode(node, checker)) ||
       hasNonDistributiveSyntax(node.trueType, checker) ||
       hasNonDistributiveSyntax(node.falseType, checker)
     );
   }
-  return ts.forEachChild(node, (child) => hasNonDistributiveSyntax(child, checker)) ?? false;
+  return node.forEachChild((child) => hasNonDistributiveSyntax(child, checker)) ?? false;
 }
 
 function isOrHoldsNonDistributive(type: ts.Type): boolean {
   if (type.flags & ts.TypeFlags.Conditional) {
-    return !(type as ts.ConditionalType).root.isDistributive;
+    return !(type as ts.ConditionalType).getRoot().isDistributive;
   }
-  return type.isUnionOrIntersection() && type.types.some(isOrHoldsNonDistributive);
+  return (
+    (type.isUnionType() || type.isIntersectionType()) &&
+    type.getTypes().some(isOrHoldsNonDistributive)
+  );
 }
 
 /**
@@ -413,7 +422,7 @@ function isOrHoldsNonDistributive(type: ts.Type): boolean {
  */
 function collectTypeParameters(
   type: ts.Type,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   referenced: Set<ts.Type>,
   visited: Set<ts.Type>,
 ): boolean {
@@ -428,28 +437,28 @@ function collectTypeParameters(
     return true;
   }
   // A named alias, such as `IsAny<Columns>`, only refers to what its arguments pass in.
-  if (type.aliasTypeArguments) {
-    return type.aliasTypeArguments.every(collect);
+  if (type.getAliasSymbol()) {
+    return type.getAliasTypeArguments().every(collect);
   }
   if (type.flags & ts.TypeFlags.Conditional) {
     // An inline conditional's branches are only reachable through its syntax.
     return false;
   }
-  if (type.isUnionOrIntersection()) {
-    return type.types.every(collect);
+  if (type.isUnionType() || type.isIntersectionType()) {
+    return type.getTypes().every(collect);
   }
   if (type.flags & ts.TypeFlags.IndexedAccess) {
     const indexedAccess = type as ts.IndexedAccessType;
-    return collect(indexedAccess.objectType) && collect(indexedAccess.indexType);
+    return collect(indexedAccess.getObjectType()) && collect(indexedAccess.getIndexType());
   }
   if (type.flags & ts.TypeFlags.Index) {
-    return collect((type as ts.IndexType).type);
+    return collect((type as ts.IndexType).getTarget());
   }
   if (type.flags & ts.TypeFlags.TemplateLiteral) {
-    return (type as ts.TemplateLiteralType).types.every(collect);
+    return (type as ts.TemplateLiteralType).getTypes().every(collect);
   }
   if (type.flags & ts.TypeFlags.StringMapping) {
-    return collect((type as ts.StringMappingType).type);
+    return collect((type as ts.StringMappingType).getTarget());
   }
   if (type.flags & ts.TypeFlags.Object) {
     const objectFlags = (type as ts.ObjectType).objectFlags;
@@ -468,12 +477,20 @@ function collectTypeParameters(
           .every((property) => collect(checker.getTypeOfSymbol(property))) &&
         checker
           .getIndexInfosOfType(type)
-          .every((info) => collect(info.keyType) && collect(info.type))
+          .every((info) => collect(info.keyType) && collect(info.valueType))
       );
     }
   }
   // Literals, primitives, and named interfaces and classes refer to no type parameter.
   return true;
+}
+
+function getConditionalNode(conditional: ts.ConditionalType): ts.ConditionalTypeNode {
+  const node = conditional.getRoot().node.resolve();
+  if (!node) {
+    throw new Error('The declaration of a conditional type is not part of the program.');
+  }
+  return node;
 }
 
 function isFromDependency(sourceFile: ts.SourceFile, program: ts.Program): boolean {
@@ -485,12 +502,12 @@ function isFromDependency(sourceFile: ts.SourceFile, program: ts.Program): boole
 
 function getTypeAliasDeclaration(
   typeName: ts.EntityName,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): ts.TypeAliasDeclaration | undefined {
   const symbol = checker.getSymbolAtLocation(typeName);
   const target =
     symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-  return target?.declarations?.find(ts.isTypeAliasDeclaration);
+  return getDeclarations(target).find(ts.isTypeAliasDeclaration);
 }
 
 function getTypeParameterList(
@@ -515,7 +532,8 @@ function isInAmbientModule(node: ts.Node): boolean {
   for (let parent = node.parent; !ts.isSourceFile(parent); parent = parent.parent) {
     if (
       ts.isModuleDeclaration(parent) &&
-      (!ts.isIdentifier(parent.name) || parent.flags & ts.NodeFlags.GlobalAugmentation)
+      (!ts.isIdentifier(parent.name) ||
+        (parent.name.text === 'global' && parent.keyword !== ts.SyntaxKind.NamespaceKeyword))
     ) {
       return true;
     }
@@ -593,6 +611,7 @@ function createCompanionProgram(
 ): {
   companionProgram: ts.Program;
   getFailures: () => Map<ts.TypeAliasDeclaration, string>;
+  dispose: () => void;
 } {
   const declarationsByFile = new Map<ts.SourceFile, ts.TypeAliasDeclaration[]>();
   for (const declaration of insertions.keys()) {
@@ -635,46 +654,8 @@ function createCompanionProgram(
     noUnusedParameters: false,
     noUnusedLocals: false,
   };
-  const host = ts.createCompilerHost(options, true);
-  const getSourceFile = host.getSourceFile.bind(host);
-  const { fileExists, readFile, directoryExists } = ts.sys;
-  // Relative names resolve from the original program's directory, not the process's.
-  host.getCurrentDirectory = () => program.getCurrentDirectory();
-  // The original program's files may not be on disk, as in an in-memory program. Module
-  // resolution looks for the directory before the file, so both come from the program.
-  const directories = new Set<string>();
-  for (const sourceFile of program.getSourceFiles()) {
-    for (
-      let directory = path.posix.dirname(sourceFile.fileName);
-      !directories.has(directory);
-      directory = path.posix.dirname(directory)
-    ) {
-      directories.add(directory);
-    }
-  }
-  host.fileExists = (fileName) =>
-    program.getSourceFile(fileName) !== undefined || fileExists(fileName);
-  host.readFile = (fileName) => program.getSourceFile(fileName)?.text ?? readFile(fileName);
-  host.directoryExists = (directoryName) =>
-    directories.has(directoryName.replace(/\/+$/, '')) || directoryExists(directoryName);
-  // Unchanged files are served from the original program, so the new one reuses them.
-  host.getSourceFile = (fileName, languageVersionOrOptions, onError, shouldCreateNewSourceFile) => {
-    const replacedText = replacedTexts.get(fileName);
-    if (replacedText !== undefined) {
-      return ts.createSourceFile(fileName, replacedText, languageVersionOrOptions, true);
-    }
-    return (
-      getOriginalSourceFile(program, fileName) ??
-      getSourceFile(fileName, languageVersionOrOptions, onError, shouldCreateNewSourceFile)
-    );
-  };
-
-  const companionProgram = ts.createProgram({
-    rootNames: program.getRootFileNames(),
-    options,
-    host,
-    oldProgram: program,
-  });
+  const companion = createProgramWithReplacedFiles(program, options, replacedTexts);
+  const companionProgram = companion.program;
 
   // Checking a file checks every statement in it, which costs more than the rest of the
   // substitution together. So it only happens once a probe shows an error.
@@ -685,41 +666,23 @@ function createCompanionProgram(
     }
     failures = new Map();
     for (const [fileName, ranges] of replacedFiles) {
-      const sourceFile = companionProgram.getSourceFile(fileName)!;
       const diagnostics = [
-        ...companionProgram.getSyntacticDiagnostics(sourceFile),
-        ...companionProgram.getSemanticDiagnostics(sourceFile),
+        ...companionProgram.getSyntacticDiagnostics(fileName),
+        ...companionProgram.getSemanticDiagnostics(fileName),
       ];
-      for (const { start, messageText } of diagnostics) {
-        const range =
-          start !== undefined && ranges.find((entry) => start >= entry.start && start < entry.end);
+      for (const diagnostic of diagnostics) {
+        const range = ranges.find(
+          (entry) => diagnostic.pos >= entry.start && diagnostic.pos < entry.end,
+        );
         if (range && !failures.has(range.declaration)) {
-          failures.set(range.declaration, ts.flattenDiagnosticMessageText(messageText, ' '));
+          failures.set(range.declaration, ts.flattenDiagnosticMessage(diagnostic, ' '));
         }
       }
     }
     return failures;
   };
 
-  return { companionProgram, getFailures };
-}
-
-/**
- * A duplicate copy of a package's file is a redirect, which a host must not return. Its
- * unredirected file is what program reuse expects instead. TypeScript only exposes this
- * through the internal `redirectInfo`.
- *
- * @param program - Program to read the file from.
- * @param fileName - File to look up.
- * @returns The file a compiler host should return for `fileName`.
- */
-function getOriginalSourceFile(program: ts.Program, fileName: string): ts.SourceFile | undefined {
-  const sourceFile = program.getSourceFile(fileName);
-  if (sourceFile && 'redirectInfo' in sourceFile) {
-    const { redirectInfo } = sourceFile as { redirectInfo?: { unredirected: ts.SourceFile } };
-    return redirectInfo ? redirectInfo.unredirected : sourceFile;
-  }
-  return sourceFile;
+  return { companionProgram, getFailures, dispose: companion.dispose };
 }
 
 function collectGeneratedAliases(
@@ -732,7 +695,7 @@ function collectGeneratedAliases(
     return;
   }
   if (ts.isSourceFile(node) || ts.isModuleDeclaration(node) || ts.isModuleBlock(node)) {
-    ts.forEachChild(node, (child) => collectGeneratedAliases(child, generatedNames, aliasesByName));
+    node.forEachChild((child) => collectGeneratedAliases(child, generatedNames, aliasesByName));
   }
 }
 
@@ -760,14 +723,16 @@ function getGeneratedAlias(
 function readProbe(
   name: string,
   aliasesByName: Map<string, ts.TypeAliasDeclaration>,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): ProbeOutcome {
   // Each check's result is wrapped in a one-element tuple, so a `never` result isn't absorbed
   // by the others. Equal tuples from different checks aren't always one type, so the union
   // is read member by member.
   const result = checker.getTypeAtLocation(getGeneratedAlias(name, aliasesByName).name);
   const outcomes = new Set(
-    (result.isUnion() ? result.types : [result]).map((member) => readCheck(member, checker)),
+    (result.isUnionType() ? result.getTypes() : [result]).map((member) =>
+      readCheck(member, checker),
+    ),
   );
   if (outcomes.has('error')) {
     return 'error';
@@ -778,11 +743,11 @@ function readProbe(
 
 type ProbeOutcome = 'T' | 'F' | 'never' | 'error' | 'undecided';
 
-function readCheck(type: ts.Type, checker: ts.TypeChecker): ProbeOutcome {
+function readCheck(type: ts.Type, checker: ts.Checker): ProbeOutcome {
   if (
     !(type.flags & ts.TypeFlags.Object) ||
     !((type as ts.ObjectType).objectFlags & ts.ObjectFlags.Reference) ||
-    !((type as ts.TypeReference).target.objectFlags & ts.ObjectFlags.Tuple)
+    !((type as ts.TypeReference).getTarget().objectFlags & ts.ObjectFlags.Tuple)
   ) {
     return 'undecided';
   }
@@ -798,7 +763,7 @@ function readCheck(type: ts.Type, checker: ts.TypeChecker): ProbeOutcome {
   if (element.flags & ts.TypeFlags.Any) {
     return 'error';
   }
-  if (element.isStringLiteral() && (element.value === 'T' || element.value === 'F')) {
+  if (element.isStringLiteralType() && (element.value === 'T' || element.value === 'F')) {
     return element.value;
   }
   return 'undecided';

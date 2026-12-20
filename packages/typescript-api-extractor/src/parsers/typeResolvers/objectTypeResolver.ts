@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import * as ts from '../../ts';
 import { getDocumentationFromSymbol } from '../documentationParser';
 import type { ScopedParserContext } from '../../parserContext';
 import { isNodeModulesDeclaration } from '../sourceFileUtils';
@@ -21,6 +21,8 @@ import {
   getPropertyTypeNode,
   substituteTypeParameterTypeNode,
 } from './typeOperatorTypeNodes';
+import { getDeclarations, getValueDeclaration } from '../symbolDeclarations';
+import { isOptionalMember } from '../syntaxUtils';
 
 /**
  * Resolves object-like types, including mapped substitutions and index signatures.
@@ -68,7 +70,7 @@ export function resolveObjectLikeType(
  * @param checker - Checker used for array and tuple recognition.
  * @returns Whether the type is an object with no more specific container/callable shape.
  */
-export function canResolveObjectTypeShallowly(type: ts.Type, checker: ts.TypeChecker): boolean {
+export function canResolveObjectTypeShallowly(type: ts.Type, checker: ts.Checker): boolean {
   return (
     isObjectType(type) &&
     !checker.isArrayType(type) &&
@@ -135,9 +137,11 @@ function buildIndexSignatureNodeCore(
 
   const mappedNode =
     type.objectFlags & ts.ObjectFlags.Mapped
-      ? type.symbol?.declarations?.find(ts.isMappedTypeNode)
+      ? getDeclarations(type.getSymbol()).find(ts.isMappedTypeNode)
       : undefined;
-  const mappedSubstitutions = mappedNode ? getMappedTypeParameterSubstitutions(type) : undefined;
+  const mappedSubstitutions = mappedNode
+    ? getMappedTypeParameterSubstitutions(type, checker)
+    : undefined;
   const stringIndexInfo = checker.getIndexInfoOfType(type, ts.IndexKind.String);
   const numberIndexInfo = checker.getIndexInfoOfType(type, ts.IndexKind.Number);
   const mappedTemplateTypeNode = mappedNode?.type
@@ -168,11 +172,11 @@ function buildIndexSignatureNodeCore(
 
   // Helper to extract key parameter name from index signature declaration
   const getKeyName = (indexInfo: ts.IndexInfo): string | undefined => {
-    const declaration = indexInfo.declaration;
+    const declaration = indexInfo.declaration?.resolve();
     if (declaration && ts.isIndexSignatureDeclaration(declaration)) {
       // Index signature has parameters like [fileName: string]
       const keyParam = declaration.parameters[0];
-      if (keyParam && ts.isParameter(keyParam)) {
+      if (keyParam && ts.isParameterDeclaration(keyParam)) {
         return keyParam.name.getText();
       }
     }
@@ -185,7 +189,7 @@ function buildIndexSignatureNodeCore(
       keyName: getKeyName(stringIndexInfo),
       keyType: 'string',
       valueType: resolveValueType(
-        stringIndexInfo.type,
+        stringIndexInfo.valueType,
         getIndexValueTypeNode(stringIndexInfo, context),
         context,
       ),
@@ -198,7 +202,7 @@ function buildIndexSignatureNodeCore(
       keyName: getKeyName(numberIndexInfo),
       keyType: 'number',
       valueType: resolveValueType(
-        numberIndexInfo.type,
+        numberIndexInfo.valueType,
         getIndexValueTypeNode(numberIndexInfo, context),
         context,
       ),
@@ -244,7 +248,7 @@ function buildMappedIndexSignatureNode(
     type,
     keyType === 'string' ? ts.IndexKind.String : ts.IndexKind.Number,
   );
-  const templateType = indexInfo?.type ?? checker.getTypeAtLocation(mappedNode.type);
+  const templateType = indexInfo?.valueType ?? checker.getTypeAtLocation(mappedNode.type);
   let valueType = resolveTemplateValueType(
     templateType,
     templateTypeNode,
@@ -272,7 +276,7 @@ function getIndexValueTypeNode(
   indexInfo: ts.IndexInfo,
   context: ScopedParserContext,
 ): ts.TypeNode | undefined {
-  const declaration = indexInfo.declaration;
+  const declaration = indexInfo.declaration?.resolve();
   return declaration && ts.isIndexSignatureDeclaration(declaration)
     ? getPreservableKeyofTypeNode(
         declaration.type,
@@ -289,7 +293,7 @@ function isObjectType(type: ts.Type): type is ts.ObjectType {
 
 /**
  * Resolve a mapped-type template with the instantiated mapped type's type-parameter
- * mapper, so wrapper aliases propagate their type arguments through nested values.
+ * bindings, so wrapper aliases propagate their type arguments through nested values.
  */
 function resolveTemplateValueType(
   type: ts.Type,
@@ -333,7 +337,7 @@ interface MappedPropertyKeyBinding {
 
 /**
  * Reconstructs the per-property binding of a mapped key. Remapped properties
- * use TypeScript's retained original `keyType`; ordinary generated properties
+ * use the key of the property they were generated from; ordinary generated properties
  * fall back to their emitted name. Only literal keys receive synthetic authored
  * nodes, so unsupported symbol metadata cannot manufacture misleading syntax.
  *
@@ -345,23 +349,23 @@ interface MappedPropertyKeyBinding {
 function getMappedPropertyKeyBinding(
   mappedNode: ts.MappedTypeNode,
   propertySymbol: ts.Symbol,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): MappedPropertyKeyBinding | undefined {
   const symbol = checker.getSymbolAtLocation(mappedNode.typeParameter.name);
-  const propertyName = propertySymbol.getName();
-  const keyType = getMappedPropertyKeyType(propertySymbol);
+  const propertyName = propertySymbol.name;
+  const keyType = getMappedPropertyKeyType(propertySymbol, checker);
   if (!symbol || (!keyType && propertyName.startsWith('__@'))) {
     return undefined;
   }
   const resolvedKeyType = keyType ?? checker.getStringLiteralType(propertyName);
   let keyTypeNode: ts.LiteralTypeNode | undefined;
-  if (resolvedKeyType.isStringLiteral()) {
+  if (resolvedKeyType.isStringLiteralType()) {
     keyTypeNode = ts.factory.createLiteralTypeNode(
-      ts.factory.createStringLiteral(resolvedKeyType.value),
+      ts.factory.createStringLiteral(resolvedKeyType.value, ts.TokenFlags.None),
     );
-  } else if (resolvedKeyType.isNumberLiteral()) {
+  } else if (resolvedKeyType.isNumberLiteralType()) {
     keyTypeNode = ts.factory.createLiteralTypeNode(
-      ts.factory.createNumericLiteral(resolvedKeyType.value),
+      ts.factory.createNumericLiteral(String(resolvedKeyType.value), ts.TokenFlags.None),
     );
   }
   return {
@@ -386,9 +390,11 @@ function buildObjectNodeFromType(
     context;
   const mappedNode =
     isObjectType(type) && type.objectFlags & ts.ObjectFlags.Mapped
-      ? type.symbol?.declarations?.find(ts.isMappedTypeNode)
+      ? getDeclarations(type.getSymbol()).find(ts.isMappedTypeNode)
       : undefined;
-  const mappedSubstitutions = mappedNode ? getMappedTypeParameterSubstitutions(type) : undefined;
+  const mappedSubstitutions = mappedNode
+    ? getMappedTypeParameterSubstitutions(type, context.checker)
+    : undefined;
 
   const properties = type
     .getProperties()
@@ -409,20 +415,20 @@ function buildObjectNodeFromType(
       let filteredProperties: ts.Symbol[];
       if ((type as ts.ObjectType).objectFlags & ts.ObjectFlags.Mapped) {
         filteredProperties = properties.filter((property) =>
-          shouldInclude({ name: property.getName(), depth: typeStack.length + 1 }),
+          shouldInclude({ name: property.name, depth: typeStack.length + 1 }),
         );
       } else {
         filteredProperties = properties.filter((property) => {
           // Skip ECMAScript private identifiers (#field)
-          if (property.getName().startsWith('#')) {
+          if (property.name.startsWith('#')) {
             return false;
           }
 
           const declaration =
-            property.valueDeclaration ??
-            (property.declarations?.[0] as
-              | ts.PropertySignature
-              | ts.MethodSignature
+            getValueDeclaration(property) ??
+            (getDeclarations(property)[0] as
+              | ts.PropertySignatureDeclaration
+              | ts.MethodSignatureDeclaration
               | ts.PropertyAssignment
               | ts.PropertyDeclaration
               | ts.ParameterDeclaration
@@ -437,7 +443,7 @@ function buildObjectNodeFromType(
 
           // Skip private/protected class members
           if (ts.canHaveModifiers(declaration)) {
-            const modifiers = ts.getModifiers(declaration);
+            const modifiers = declaration.getModifiers();
             if (
               modifiers?.some(
                 (m) =>
@@ -451,15 +457,15 @@ function buildObjectNodeFromType(
           }
 
           return (
-            (ts.isPropertySignature(declaration) ||
-              ts.isMethodSignature(declaration) ||
+            (ts.isPropertySignatureDeclaration(declaration) ||
+              ts.isMethodSignatureDeclaration(declaration) ||
               ts.isPropertyAssignment(declaration) ||
               ts.isPropertyDeclaration(declaration) ||
               ts.isShorthandPropertyAssignment(declaration) ||
-              ts.isParameter(declaration) ||
+              ts.isParameterDeclaration(declaration) ||
               ts.isGetAccessorDeclaration(declaration) ||
               ts.isSetAccessorDeclaration(declaration)) &&
-            shouldInclude({ name: property.getName(), depth: typeStack.length + 1 })
+            shouldInclude({ name: property.name, depth: typeStack.length + 1 })
           );
         });
       }
@@ -468,10 +474,12 @@ function buildObjectNodeFromType(
         return new ObjectNode(
           typeName,
           filteredProperties.map((property) => {
-            const declaration = property.valueDeclaration ?? property.declarations?.[0];
+            const declaration = getValueDeclaration(property) ?? getDeclarations(property)[0];
             // MethodSignature uses checker.getTypeOfSymbol fallback in the property builder.
             const propertySignature =
-              declaration && ts.isPropertySignature(declaration) ? declaration : undefined;
+              declaration && ts.isPropertySignatureDeclaration(declaration)
+                ? declaration
+                : undefined;
             const propertyTypeNode = getPropertyTypeNode(property, context.checker);
             return buildPropertyNodeFromSymbol(
               property,
@@ -502,12 +510,13 @@ function buildObjectNodeFromType(
 }
 
 function isPropertyExternal(property: ts.Symbol): boolean {
-  return property.declarations?.every(isNodeModulesDeclaration) ?? false;
+  const declarations = getDeclarations(property);
+  return declarations.length > 0 && declarations.every(isNodeModulesDeclaration);
 }
 
 function buildPropertyNodeFromSymbol(
   propertySymbol: ts.Symbol,
-  propertySignature: ts.PropertySignature | undefined,
+  propertySignature: ts.PropertySignatureDeclaration | undefined,
   context: ScopedParserContext,
   resolvePropertyType: ResolveTypeInContext,
   mappedNode?: ts.MappedTypeNode,
@@ -520,7 +529,7 @@ function buildPropertyNodeFromSymbol(
     try {
       let type: ts.Type;
       const sourceNode =
-        authoredPropertyTypeNode ?? propertySignature ?? propertySymbol.declarations?.[0];
+        authoredPropertyTypeNode ?? propertySignature ?? getDeclarations(propertySymbol)[0];
 
       return context.runWithSourceNodeScope(sourceNode, () => {
         if (propertySignature) {
@@ -574,11 +583,11 @@ function buildPropertyNodeFromSymbol(
         // So instead we check for the question mark to detect optional types.
         const isOptional =
           (type.flags & ts.TypeFlags.Any || type.flags & ts.TypeFlags.Unknown) && propertySignature
-            ? Boolean(propertySignature.questionToken)
+            ? isOptionalMember(propertySignature)
             : Boolean(propertySymbol.flags & ts.SymbolFlags.Optional);
 
         return new PropertyNode(
-          propertySymbol.getName(),
+          propertySymbol.name,
           parsedType,
           getDocumentationFromSymbol(propertySymbol, checker),
           isOptional,
@@ -605,10 +614,13 @@ function isTypeParameterLike(type: ts.Type): boolean {
 function isOptionalTypeParameter(type: ts.UnionType): boolean {
   // Check if the type is defined as `foo?: T`, where T is a type parameter.
   return (
-    type.types.length === 2 &&
-    type.types.some((t) => t.flags & ts.TypeFlags.Undefined) &&
-    type.types.some(
-      (t) => 'objectFlags' in t && ((t.objectFlags as number) & ts.ObjectFlags.Instantiated) !== 0,
-    )
+    type.getTypes().length === 2 &&
+    type.getTypes().some((t) => t.flags & ts.TypeFlags.Undefined) &&
+    type
+      .getTypes()
+      .some(
+        (t) =>
+          'objectFlags' in t && ((t.objectFlags as number) & ts.ObjectFlags.Instantiated) !== 0,
+      )
   );
 }

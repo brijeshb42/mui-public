@@ -1,4 +1,4 @@
-import type ts from 'typescript';
+import type * as ts from './ts';
 import type { ParserOptions, ShouldResolveObjectData } from './parser';
 import type { ScopedParserContext } from './parserContext';
 
@@ -12,7 +12,7 @@ import type { ScopedParserContext } from './parserContext';
  * @returns A context with balanced symbol, source-node, and substitution scopes.
  */
 export function createParserContext(
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   sourceFile: ts.SourceFile,
   program: ts.Program,
   parserOptions: ParserOptions = {},

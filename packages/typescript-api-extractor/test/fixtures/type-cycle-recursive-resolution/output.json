@@ -87,6 +87,199 @@
 			"isNamespace": false
 		},
 		{
+			"name": "TestObject1",
+			"type": {
+				"kind": "object",
+				"typeName": {
+					"name": "TestObject1",
+					"typeArguments": [
+						{
+							"type": {
+								"name": "T",
+								"kind": "typeParameter"
+							},
+							"equalToDefault": false
+						}
+					]
+				},
+				"properties": [
+					{
+						"name": "obj2",
+						"type": {
+							"kind": "object",
+							"typeName": {
+								"name": "TestObject2",
+								"typeArguments": [
+									{
+										"type": {
+											"name": "T",
+											"kind": "typeParameter"
+										},
+										"equalToDefault": false
+									}
+								]
+							},
+							"properties": [
+								{
+									"name": "obj1",
+									"type": {
+										"kind": "object",
+										"typeName": {
+											"name": "TestObject1",
+											"typeArguments": [
+												{
+													"type": {
+														"kind": "intrinsic",
+														"intrinsic": "string"
+													},
+													"equalToDefault": false
+												}
+											]
+										},
+										"properties": [
+											{
+												"name": "obj2",
+												"type": {
+													"kind": "object",
+													"typeName": {
+														"name": "TestObject2",
+														"typeArguments": [
+															{
+																"type": {
+																	"kind": "intrinsic",
+																	"intrinsic": "string"
+																},
+																"equalToDefault": false
+															}
+														]
+													},
+													"properties": [
+														{
+															"name": "obj1",
+															"type": {
+																"kind": "object",
+																"typeName": {
+																	"name": "TestObject1",
+																	"typeArguments": [
+																		{
+																			"type": {
+																				"kind": "intrinsic",
+																				"intrinsic": "string"
+																			},
+																			"equalToDefault": false
+																		}
+																	]
+																},
+																"properties": [],
+																"propertiesOmitted": true
+															},
+															"optional": false
+														}
+													]
+												},
+												"optional": false
+											}
+										]
+									},
+									"optional": false
+								}
+							]
+						},
+						"optional": false
+					}
+				]
+			},
+			"isValue": false,
+			"isType": true,
+			"isNamespace": false
+		},
+		{
+			"name": "TestObject2",
+			"type": {
+				"kind": "object",
+				"typeName": {
+					"name": "TestObject2",
+					"typeArguments": [
+						{
+							"type": {
+								"name": "T",
+								"kind": "typeParameter"
+							},
+							"equalToDefault": false
+						}
+					]
+				},
+				"properties": [
+					{
+						"name": "obj1",
+						"type": {
+							"kind": "object",
+							"typeName": {
+								"name": "TestObject1",
+								"typeArguments": [
+									{
+										"type": {
+											"kind": "intrinsic",
+											"intrinsic": "string"
+										},
+										"equalToDefault": false
+									}
+								]
+							},
+							"properties": [
+								{
+									"name": "obj2",
+									"type": {
+										"kind": "object",
+										"typeName": {
+											"name": "TestObject2",
+											"typeArguments": [
+												{
+													"type": {
+														"kind": "intrinsic",
+														"intrinsic": "string"
+													},
+													"equalToDefault": false
+												}
+											]
+										},
+										"properties": [
+											{
+												"name": "obj1",
+												"type": {
+													"kind": "object",
+													"typeName": {
+														"name": "TestObject1",
+														"typeArguments": [
+															{
+																"type": {
+																	"kind": "intrinsic",
+																	"intrinsic": "string"
+																},
+																"equalToDefault": false
+															}
+														]
+													},
+													"properties": [],
+													"propertiesOmitted": true
+												},
+												"optional": false
+											}
+										]
+									},
+									"optional": false
+								}
+							]
+						},
+						"optional": false
+					}
+				]
+			},
+			"isValue": false,
+			"isType": true,
+			"isNamespace": false
+		},
+		{
 			"name": "testUnion",
 			"type": {
 				"kind": "function",
@@ -388,199 +581,6 @@
 			},
 			"isValue": true,
 			"isType": false,
-			"isNamespace": false
-		},
-		{
-			"name": "TestObject1",
-			"type": {
-				"kind": "object",
-				"typeName": {
-					"name": "TestObject1",
-					"typeArguments": [
-						{
-							"type": {
-								"name": "T",
-								"kind": "typeParameter"
-							},
-							"equalToDefault": false
-						}
-					]
-				},
-				"properties": [
-					{
-						"name": "obj2",
-						"type": {
-							"kind": "object",
-							"typeName": {
-								"name": "TestObject2",
-								"typeArguments": [
-									{
-										"type": {
-											"name": "T",
-											"kind": "typeParameter"
-										},
-										"equalToDefault": false
-									}
-								]
-							},
-							"properties": [
-								{
-									"name": "obj1",
-									"type": {
-										"kind": "object",
-										"typeName": {
-											"name": "TestObject1",
-											"typeArguments": [
-												{
-													"type": {
-														"kind": "intrinsic",
-														"intrinsic": "string"
-													},
-													"equalToDefault": false
-												}
-											]
-										},
-										"properties": [
-											{
-												"name": "obj2",
-												"type": {
-													"kind": "object",
-													"typeName": {
-														"name": "TestObject2",
-														"typeArguments": [
-															{
-																"type": {
-																	"kind": "intrinsic",
-																	"intrinsic": "string"
-																},
-																"equalToDefault": false
-															}
-														]
-													},
-													"properties": [
-														{
-															"name": "obj1",
-															"type": {
-																"kind": "object",
-																"typeName": {
-																	"name": "TestObject1",
-																	"typeArguments": [
-																		{
-																			"type": {
-																				"kind": "intrinsic",
-																				"intrinsic": "string"
-																			},
-																			"equalToDefault": false
-																		}
-																	]
-																},
-																"properties": [],
-																"propertiesOmitted": true
-															},
-															"optional": false
-														}
-													]
-												},
-												"optional": false
-											}
-										]
-									},
-									"optional": false
-								}
-							]
-						},
-						"optional": false
-					}
-				]
-			},
-			"isValue": false,
-			"isType": true,
-			"isNamespace": false
-		},
-		{
-			"name": "TestObject2",
-			"type": {
-				"kind": "object",
-				"typeName": {
-					"name": "TestObject2",
-					"typeArguments": [
-						{
-							"type": {
-								"name": "T",
-								"kind": "typeParameter"
-							},
-							"equalToDefault": false
-						}
-					]
-				},
-				"properties": [
-					{
-						"name": "obj1",
-						"type": {
-							"kind": "object",
-							"typeName": {
-								"name": "TestObject1",
-								"typeArguments": [
-									{
-										"type": {
-											"kind": "intrinsic",
-											"intrinsic": "string"
-										},
-										"equalToDefault": false
-									}
-								]
-							},
-							"properties": [
-								{
-									"name": "obj2",
-									"type": {
-										"kind": "object",
-										"typeName": {
-											"name": "TestObject2",
-											"typeArguments": [
-												{
-													"type": {
-														"kind": "intrinsic",
-														"intrinsic": "string"
-													},
-													"equalToDefault": false
-												}
-											]
-										},
-										"properties": [
-											{
-												"name": "obj1",
-												"type": {
-													"kind": "object",
-													"typeName": {
-														"name": "TestObject1",
-														"typeArguments": [
-															{
-																"type": {
-																	"kind": "intrinsic",
-																	"intrinsic": "string"
-																},
-																"equalToDefault": false
-															}
-														]
-													},
-													"properties": [],
-													"propertiesOmitted": true
-												},
-												"optional": false
-											}
-										]
-									},
-									"optional": false
-								}
-							]
-						},
-						"optional": false
-					}
-				]
-			},
-			"isValue": false,
-			"isType": true,
 			"isNamespace": false
 		}
 	]

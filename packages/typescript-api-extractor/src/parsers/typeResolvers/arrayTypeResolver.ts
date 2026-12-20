@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import * as ts from '../../ts';
 import { ArrayNode } from '../../models';
 import type { AnyType } from '../../models';
 import { TypeName } from '../../models/typeName';
@@ -28,15 +28,10 @@ export function resolveArrayType(
     return undefined;
   }
 
-  // `getElementTypeOfArrayType` is compiler-internal, but unlike reading
-  // `typeArguments` directly it follows TypeScript's own array recognition and
-  // works for the array shapes accepted by `checker.isArrayType` above.
-  // @ts-expect-error - Private TypeChecker method intentionally isolated here.
-  const arrayType: ts.Type = checker.getElementTypeOfArrayType(type);
+  const arrayType = checker.getTypeArguments(type as ts.TypeReference)[0];
+  const aliasName = type.getAliasSymbol()?.name;
   return new ArrayNode(
-    type.aliasSymbol?.name
-      ? new TypeName(type.aliasSymbol?.name, typeName?.namespaces, typeName?.typeArguments)
-      : undefined,
+    aliasName ? new TypeName(aliasName, typeName?.namespaces, typeName?.typeArguments) : undefined,
     session.resolve(
       arrayType,
       getArrayElementTypeNode(
@@ -53,7 +48,7 @@ export function resolveArrayType(
 function isReadonlyArrayType(
   type: ts.Type,
   typeNode: ts.TypeNode | undefined,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): boolean {
   if (isSemanticallyReadonlyArray(type)) {
     return true;
@@ -85,7 +80,7 @@ function isReadonlyArrayType(
  */
 export function getArrayElementTypeNode(
   typeNode: ts.TypeNode | undefined,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   typeParameterTypeNodeSubstitutions?: Map<ts.Symbol, ts.TypeNode>,
   includeExternalTypes = false,
 ): ts.TypeNode | undefined {

@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import * as ts from '../ts';
 import {
   ArrayNode,
   FunctionNode,
@@ -50,7 +50,7 @@ export function includesCompositeFlag(type: ts.Type, flag: number) {
 export function areSemanticTypesEquivalent(
   type1: ts.Type,
   type2: ts.Type,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   anyPolicy: 'assignable' | 'exact' = 'assignable',
 ): boolean {
   if (anyPolicy === 'exact' && (type1.flags & ts.TypeFlags.Any || type2.flags & ts.TypeFlags.Any)) {
@@ -61,35 +61,56 @@ export function areSemanticTypesEquivalent(
 }
 
 /**
- * Reads TypeScript's stable per-program identity for a checker type.
+ * Reads TypeScript's stable per-program identity for a checker type. Cache keys
+ * and recursion detection require an identity that survives wrapper objects.
  *
- * The field is private compiler API. Cache keys and recursion detection require
- * an identity that survives wrapper objects, so the unsafe access is isolated
- * here and callers must handle `undefined` for types without an assigned ID.
- *
- * @param type - Checker type whose internal identity should be read.
- * @returns The internal numeric ID when TypeScript assigned one.
+ * @param type - Checker type whose identity should be read.
+ * @returns The numeric ID TypeScript assigned to the type.
  */
 export function getTypeId(type: ts.Type): number | undefined {
-  return (type as any).id;
+  return type.id;
 }
 
 /**
- * Returns the checker result of applying `keyof` to an operand. TypeScript uses
- * this method internally but does not expose it in the public TypeChecker type.
+ * Lists the members of `keyof` applied to an operand. The checker can only apply
+ * `keyof` to authored syntax, so the keys of an operand that has no syntax, such as
+ * a substituted type parameter, are read from its properties and index signatures.
  *
  * @param checker - Checker that owns the operand type.
  * @param operandType - Semantic operand to which `keyof` should be applied.
- * @returns The semantic key type, or `undefined` when the internal API is unavailable.
+ * @returns The key types, or `undefined` for an operand whose keys can't be listed:
+ * a generic or non-object type, or one with a property named by a symbol.
  */
-export function getKeyofTypeForOperand(
-  checker: ts.TypeChecker,
+export function getKeyofMemberTypesForOperand(
+  checker: ts.Checker,
   operandType: ts.Type,
-): ts.Type | undefined {
-  const checkerWithIndexType = checker as ts.TypeChecker & {
-    getIndexType?: (type: ts.Type) => ts.Type;
-  };
-  return checkerWithIndexType.getIndexType?.(operandType);
+): readonly ts.Type[] | undefined {
+  if (
+    !(operandType.flags & ts.TypeFlags.Object) ||
+    checker.isArrayType(operandType) ||
+    checker.isTupleType(operandType)
+  ) {
+    return undefined;
+  }
+
+  const members: ts.Type[] = [];
+  for (const property of checker.getPropertiesOfType(operandType)) {
+    if (property.name.startsWith('__@')) {
+      return undefined;
+    }
+    members.push(
+      String(Number(property.name)) === property.name
+        ? checker.getNumberLiteralType(Number(property.name))
+        : checker.getStringLiteralType(property.name),
+    );
+  }
+  for (const indexInfo of checker.getIndexInfosOfType(operandType)) {
+    members.push(indexInfo.keyType);
+    if (indexInfo.keyType.flags & ts.TypeFlags.String) {
+      members.push(checker.getNumberType());
+    }
+  }
+  return members.length > 0 ? members : [checker.getNeverType()];
 }
 
 /**
@@ -105,20 +126,21 @@ export function getKeyofTypeForOperand(
 export function createShallowType(
   type: ts.Type,
   typeName: TypeName | undefined,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): AnyType {
-  if (type.isUnion()) {
+  if (type.isUnionType()) {
     return new UnionNode(typeName, []);
   }
 
-  if (type.isIntersection()) {
+  if (type.isIntersectionType()) {
     return new IntersectionNode(typeName, [], []);
   }
 
   if (checker.isArrayType(type)) {
+    const aliasName = type.getAliasSymbol()?.name;
     return new ArrayNode(
-      type.aliasSymbol?.name
-        ? new TypeName(type.aliasSymbol.name, typeName?.namespaces, typeName?.typeArguments)
+      aliasName
+        ? new TypeName(aliasName, typeName?.namespaces, typeName?.typeArguments)
         : undefined,
       new IntrinsicNode('any'),
       isSemanticallyReadonlyArray(type) ? true : undefined,
@@ -134,12 +156,4 @@ export function createShallowType(
   }
 
   return new ObjectNode(typeName, [], undefined, undefined, type.getProperties().length > 0);
-}
-
-// Internal TypeScript API used when enum literal types point at a member symbol
-// and the parser needs to recover the parent enum symbol.
-declare module 'typescript' {
-  interface Symbol {
-    parent?: ts.Symbol;
-  }
 }

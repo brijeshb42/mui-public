@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import * as ts from '../../ts';
 import {
   IntersectionNode,
   IntrinsicNode,
@@ -16,7 +16,7 @@ import { reportUnsupportedTypeFallback } from '../typeResolutionDiagnostics';
 import { deriveTypeParameterBindings } from '../typeParameterBindings';
 import type { TypeParameterBindings } from '../typeParameterBindings';
 import type { TypeResolutionRequest, TypeResolutionSession } from '../typeResolutionTypes';
-import { areSemanticTypesEquivalent, getKeyofTypeForOperand } from '../typeResolutionUtils';
+import { areSemanticTypesEquivalent, getKeyofMemberTypesForOperand } from '../typeResolutionUtils';
 import { isExternalTypeNode, resolveExternalType } from './externalTypeResolver';
 import { substituteTypeParameter } from './mappedTypeSubstitutions';
 import { canResolveObjectTypeShallowly, resolveShallowObjectLikeType } from './objectTypeResolver';
@@ -44,6 +44,7 @@ import {
   substituteTypeParameterTypeNode,
   unwrapParenthesizedTypeNode,
 } from './typeOperatorTypeNodes';
+import { getTypeFromTypeNode, isOptionalMember } from '../syntaxUtils';
 
 /**
  * Reconstructs authored `keyof` syntax around TypeScript's reduced semantic result.
@@ -78,7 +79,7 @@ export function resolveTypeOperatorType(
   let operand: AnyType;
   if (!indexedOperands) {
     operand = resolveTypeOperatorOperand(
-      session.context.checker.getTypeFromTypeNode(operatorNode.type),
+      getTypeFromTypeNode(operatorNode.type, session.context.checker),
       operatorNode.type,
       session,
     );
@@ -106,11 +107,11 @@ export function resolveTypeOperatorType(
   } else {
     const shouldRecomputeInstantiatedResult =
       session.context.typeParameterSubstitutions?.size && !isConcreteKeyofResultType(type);
-    const resultType =
+    const resultTypes =
       collapsedToUndefined || shouldRecomputeInstantiatedResult
-        ? getKeyofResultTypeFromSyntax(operatorNode, session.context)
-        : type;
-    const resolvedResult = resolveTypeOperatorResult(resultType, session, {
+        ? getKeyofResultMemberTypesFromSyntax(operatorNode, session.context)
+        : [type];
+    const resolvedResult = resolveTypeOperatorResultMembers(resultTypes, session, {
       excludeUndefined: Boolean(undefinedMember),
       typeName: shouldRecomputeInstantiatedResult ? undefined : typeName,
     });
@@ -135,14 +136,32 @@ export function resolveTypeOperatorType(
  *
  * @param operatorNode - Authored `keyof` node whose operand should be evaluated.
  * @param context - Context containing the checker and semantic substitutions.
- * @returns The substituted key type, falling back to the checker's type for the operator node.
+ * @returns The substituted key type when it is a single type, falling back to the
+ * checker's type for the operator node.
  */
 export function getKeyofResultTypeFromSyntax(
   operatorNode: ts.TypeOperatorNode,
   context: ScopedParserContext,
 ): ts.Type {
+  const members = getKeyofResultMemberTypesFromSyntax(operatorNode, context);
+  return members.length === 1 ? members[0]! : getTypeFromTypeNode(operatorNode, context.checker);
+}
+
+/**
+ * Lists the members of the semantic result of authored `keyof` syntax under active
+ * substitutions.
+ *
+ * @param operatorNode - Authored `keyof` node whose operand should be evaluated.
+ * @param context - Context containing the checker and semantic substitutions.
+ * @returns The substituted key types, falling back to the checker's type for the
+ * operator node.
+ */
+function getKeyofResultMemberTypesFromSyntax(
+  operatorNode: ts.TypeOperatorNode,
+  context: ScopedParserContext,
+): readonly ts.Type[] {
   const { checker, typeParameterSubstitutions } = context;
-  const operandType = checker.getTypeFromTypeNode(operatorNode.type);
+  const operandType = getTypeFromTypeNode(operatorNode.type, checker);
   const indexedOperands = getInstantiatedIndexedKeyofOperands(operatorNode.type, context);
   const substitutedOperand =
     (indexedOperands?.length === 1 ? indexedOperands[0]!.type : undefined) ??
@@ -150,7 +169,11 @@ export function getKeyofResultTypeFromSyntax(
       ? substituteTypeParameter(operandType, typeParameterSubstitutions)
       : operandType);
   return (
-    getKeyofTypeForOperand(checker, substitutedOperand) ?? checker.getTypeFromTypeNode(operatorNode)
+    (substitutedOperand === operandType
+      ? undefined
+      : getKeyofMemberTypesForOperand(checker, substitutedOperand)) ?? [
+      getTypeFromTypeNode(operatorNode, checker),
+    ]
   );
 }
 
@@ -176,7 +199,7 @@ function getInstantiatedIndexedKeyofOperands(
 
   const { checker, typeParameterSubstitutions, typeParameterTypeNodeSubstitutions } = context;
   const objectType = substituteTypeParameter(
-    checker.getTypeFromTypeNode(unwrapped.objectType),
+    getTypeFromTypeNode(unwrapped.objectType, checker),
     typeParameterSubstitutions,
   );
   const authoredIndexTypeNode = substituteTypeParameterTypeNode(
@@ -185,13 +208,17 @@ function getInstantiatedIndexedKeyofOperands(
     typeParameterTypeNodeSubstitutions,
   );
   const authoredIndexOperator = getKeyofTypeOperatorNode(authoredIndexTypeNode);
-  const indexType = authoredIndexOperator
-    ? getKeyofResultTypeFromSyntax(authoredIndexOperator, context)
-    : substituteTypeParameter(
-        checker.getTypeFromTypeNode(unwrapped.indexType),
-        typeParameterSubstitutions,
-      );
-  const selectors = indexType.isUnion() ? indexType.types : [indexType];
+  const indexTypes = authoredIndexOperator
+    ? getKeyofResultMemberTypesFromSyntax(authoredIndexOperator, context)
+    : [
+        substituteTypeParameter(
+          getTypeFromTypeNode(unwrapped.indexType, checker),
+          typeParameterSubstitutions,
+        ),
+      ];
+  const selectors = indexTypes.flatMap((indexType) =>
+    indexType.isUnionType() ? indexType.getTypes() : [indexType],
+  );
   const operands: IndexedKeyofOperand[] = [];
   for (const selector of selectors) {
     const operand = getIndexedKeyofOperand(objectType, selector, checker);
@@ -226,7 +253,7 @@ interface IndexedKeyofOperand {
 function getIndexedKeyofOperand(
   objectType: ts.Type,
   selector: ts.Type,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): IndexedKeyofOperand | undefined {
   if (
     selector.flags & ts.TypeFlags.String ||
@@ -240,10 +267,10 @@ function getIndexedKeyofOperand(
             objectType,
             selector.flags & ts.TypeFlags.String ? ts.IndexKind.String : ts.IndexKind.Number,
           );
-    const declaration = indexInfo?.declaration;
+    const declaration = indexInfo?.declaration?.resolve();
     return indexInfo
       ? {
-          type: indexInfo.type,
+          type: indexInfo.valueType,
           typeNode:
             declaration && ts.isIndexSignatureDeclaration(declaration)
               ? declaration.type
@@ -252,7 +279,7 @@ function getIndexedKeyofOperand(
       : undefined;
   }
   let property: ts.Symbol | undefined;
-  if (selector.isStringLiteral() || selector.isNumberLiteral()) {
+  if (selector.isStringLiteralType() || selector.isNumberLiteralType()) {
     property = checker.getPropertyOfType(objectType, String(selector.value));
   } else if (selector.flags & ts.TypeFlags.UniqueESSymbol) {
     property = getUniqueSymbolProperty(objectType, selector, checker);
@@ -283,7 +310,7 @@ function resolveCollapsedTypeOperatorSyntax(
     const bindings = getIndexedAccessTypeParameterBindings(unwrapped, session);
     const authoredSubstitutions =
       bindings?.typeNodes ?? session.context.typeParameterTypeNodeSubstitutions;
-    const indexType = session.context.checker.getTypeFromTypeNode(unwrapped.indexType);
+    const indexType = getTypeFromTypeNode(unwrapped.indexType, session.context.checker);
     const resolveSourceMembers = (sourceTypeNodes: readonly ts.TypeNode[]) => {
       const resolveMembers = () =>
         new UnionNode(typeName, [
@@ -330,7 +357,7 @@ function resolveCollapsedTypeOperatorSyntax(
     ) {
       return resolveSourceMembers(indexedSourceTypeNodes);
     }
-    const tupleLiteralTypeNodes = indexType.isNumberLiteral()
+    const tupleLiteralTypeNodes = indexType.isNumberLiteralType()
       ? getTupleLiteralIndexedSourceTypeNodes(
           unwrapped.objectType,
           indexType.value,
@@ -430,7 +457,7 @@ function resolveCollapsedTypeOperatorSyntax(
       replaysCompoundReferenceArgument,
     );
   }
-  if (ts.isIntersectionTypeNode(unwrapped) && !type.isIntersection()) {
+  if (ts.isIntersectionTypeNode(unwrapped) && !type.isIntersectionType()) {
     return resolveAuthoredIntersection(
       unwrapped,
       typeName,
@@ -503,21 +530,18 @@ export function getIndexedAccessTypeParameterBindings(
     checker,
     bindings?.typeNodes,
   );
-  const objectType = checker.getTypeFromTypeNode(substitutedObject);
-  const reference =
-    objectType.flags & ts.TypeFlags.Object && 'target' in objectType
-      ? (objectType as ts.TypeReference)
-      : undefined;
+  const objectType = getTypeFromTypeNode(substitutedObject, checker);
+  const reference = objectType.isTypeReference() ? objectType : undefined;
   const authoredArguments =
     ts.isTypeReferenceNode(substitutedObject) || ts.isImportTypeNode(substitutedObject)
       ? substitutedObject.typeArguments
       : undefined;
   const semanticParameters = reference
-    ? (reference.target as ts.GenericType).typeParameters
+    ? (reference.getTarget() as ts.GenericType).getTypeParameters()
     : undefined;
   const semanticArguments = reference
     ? checker.getTypeArguments(reference)
-    : objectType.aliasTypeArguments;
+    : objectType.getAliasTypeArguments();
   if (!semanticParameters?.length || !(authoredArguments?.length || semanticArguments?.length)) {
     return bindings;
   }
@@ -542,7 +566,7 @@ export function getIndexedAccessTypeParameterBindings(
  */
 function getIndexedAccessAliasChainBindings(
   typeNode: ts.TypeNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   baseBindings: TypeParameterBindings | undefined,
   seenAliases: Set<ts.TypeAliasDeclaration>,
 ): TypeParameterBindings | undefined {
@@ -628,15 +652,15 @@ function getCollapsedUnionOperatorResult(
   }
 
   // Instantiated unions may retain their pre-canonicalization members only on
-  // the private `origin`. When exactly one authored member is `keyof`, the sole
+  // their origin. When exactly one authored member is `keyof`, the sole
   // concrete non-undefined origin member is its semantic result.
-  const origin = (type as ts.Type & { origin?: ts.Type }).origin;
-  if (!origin?.isUnion()) {
+  const origin = type.isUnionType() ? type.getOrigin() : undefined;
+  if (!origin?.isUnionType()) {
     return undefined;
   }
-  const concreteMembers = origin.types.filter(
-    (memberType) => !isUndefinedType(memberType) && isConcreteKeyofResultType(memberType),
-  );
+  const concreteMembers = origin
+    .getTypes()
+    .filter((memberType) => !isUndefinedType(memberType) && isConcreteKeyofResultType(memberType));
   return concreteMembers.length === 1 ? concreteMembers[0] : undefined;
 }
 
@@ -664,10 +688,10 @@ function resolveCollapsedConditional(
 ): AnyType {
   const { checker } = session.context;
   if (isDistributiveConditionalInstantiation(typeNode, session)) {
-    return type.isUnion()
+    return type.isUnionType()
       ? new UnionNode(
           typeName,
-          type.types.map((memberType) => session.resolve(memberType, undefined)),
+          type.getTypes().map((memberType) => session.resolve(memberType, undefined)),
         )
       : session.resolve(type, undefined);
   }
@@ -748,7 +772,7 @@ function getAuthoredTypeNodeType(typeNode: ts.TypeNode, session: TypeResolutionS
   const operatorNode = getKeyofTypeOperatorNode(typeNode);
   const authoredType = operatorNode
     ? getKeyofResultTypeFromSyntax(operatorNode, session.context)
-    : session.context.checker.getTypeFromTypeNode(typeNode);
+    : getTypeFromTypeNode(typeNode, session.context.checker);
   return session.context.typeParameterSubstitutions
     ? substituteTypeParameter(authoredType, session.context.typeParameterSubstitutions)
     : authoredType;
@@ -763,13 +787,13 @@ function isDistributiveConditionalInstantiation(
     return false;
   }
 
-  const checkType = checker.getTypeFromTypeNode(typeNode.checkType);
+  const checkType = getTypeFromTypeNode(typeNode.checkType, checker);
   if (!(checkType.flags & ts.TypeFlags.TypeParameter)) {
     return false;
   }
 
   const substitutedCheckType = substituteTypeParameter(checkType, typeParameterSubstitutions);
-  return substitutedCheckType.isUnion() || isNeverType(substitutedCheckType);
+  return substitutedCheckType.isUnionType() || isNeverType(substitutedCheckType);
 }
 
 function getConcreteConditionalBranch(
@@ -878,7 +902,7 @@ function getConcreteConditionalBranch(
 function getIndexSignatureConditionalDecision(
   checkTypeNode: ts.TypeNode,
   extendsTypeNode: ts.TypeNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   substitutions: Map<ts.Symbol, ts.Type> | undefined,
   typeNodeSubstitutions: Map<ts.Symbol, ts.TypeNode> | undefined,
 ): boolean | undefined {
@@ -950,7 +974,7 @@ interface ConditionalIndexSignature {
  */
 function getConditionalIndexSignatures(
   declarations: readonly ts.IndexSignatureDeclaration[],
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   substitutions: Map<ts.Symbol, ts.Type> | undefined,
   typeNodeSubstitutions: Map<ts.Symbol, ts.TypeNode> | undefined,
 ): readonly ConditionalIndexSignature[] | undefined {
@@ -1018,7 +1042,7 @@ function doesIndexKeyCover(
 function getObjectConditionalDecision(
   checkTypeNode: ts.TypeNode,
   extendsTypeNode: ts.TypeNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   substitutions: Map<ts.Symbol, ts.Type> | undefined,
   typeNodeSubstitutions: Map<ts.Symbol, ts.TypeNode> | undefined,
   strictFunctionTypes: boolean,
@@ -1034,8 +1058,8 @@ function getObjectConditionalDecision(
     return undefined;
   }
   if (
-    !checkObject.members.every(ts.isPropertySignature) ||
-    !extendsObject.members.every(ts.isPropertySignature)
+    !checkObject.members.every(ts.isPropertySignatureDeclaration) ||
+    !extendsObject.members.every(ts.isPropertySignatureDeclaration)
   ) {
     return undefined;
   }
@@ -1048,12 +1072,12 @@ function getObjectConditionalDecision(
   for (const [name, extendsProperty] of extendsProperties) {
     const checkProperty = checkProperties.get(name);
     if (!checkProperty) {
-      if (extendsProperty.questionToken) {
+      if (isOptionalMember(extendsProperty)) {
         continue;
       }
       return false;
     }
-    if (checkProperty.questionToken && !extendsProperty.questionToken) {
+    if (isOptionalMember(checkProperty) && !isOptionalMember(extendsProperty)) {
       return false;
     }
 
@@ -1094,7 +1118,7 @@ function getObjectConditionalDecision(
         checkPropertyType,
         extendsPropertyType,
         checker,
-        Boolean(extendsProperty.questionToken),
+        isOptionalMember(extendsProperty),
         exactOptionalPropertyTypes,
       )
     ) {
@@ -1120,14 +1144,14 @@ function getObjectConditionalDecision(
 function isConditionalPropertyTypeAssignable(
   checkType: ts.Type,
   extendsType: ts.Type,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   extendsIsOptional: boolean,
   exactOptionalPropertyTypes: boolean,
 ): boolean {
   if (!extendsIsOptional || exactOptionalPropertyTypes) {
     return getConditionalElementAssignableDecision(checkType, extendsType, checker);
   }
-  const checkMembers = checkType.isUnion() ? checkType.types : [checkType];
+  const checkMembers = checkType.isUnionType() ? checkType.getTypes() : [checkType];
   return checkMembers.every(
     (member) =>
       Boolean(member.flags & ts.TypeFlags.Undefined) ||
@@ -1144,10 +1168,10 @@ function isConditionalPropertyTypeAssignable(
  */
 function getConditionalPropertySignatures(
   objectNode: ts.TypeLiteralNode,
-): Map<string, ts.PropertySignature> | undefined {
-  const properties = new Map<string, ts.PropertySignature>();
+): Map<string, ts.PropertySignatureDeclaration> | undefined {
+  const properties = new Map<string, ts.PropertySignatureDeclaration>();
   for (const property of objectNode.members) {
-    if (!ts.isPropertySignature(property) || !property.type) {
+    if (!ts.isPropertySignatureDeclaration(property) || !property.type) {
       return undefined;
     }
     const name = getStaticPropertyName(property.name);
@@ -1182,7 +1206,7 @@ function getStaticPropertyName(name: ts.PropertyName): string | undefined {
 function getFixedTupleConditionalDecision(
   checkTypeNode: ts.TypeNode,
   extendsTypeNode: ts.TypeNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   substitutions: Map<ts.Symbol, ts.Type> | undefined,
   typeNodeSubstitutions: Map<ts.Symbol, ts.TypeNode> | undefined,
   includeExternalTypes: boolean,
@@ -1289,7 +1313,7 @@ function getFixedTupleConditionalDecision(
 function getFunctionConditionalElementDecision(
   checkTypeNode: ts.TypeNode,
   extendsTypeNode: ts.TypeNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   checkSubstitutions: Map<ts.Symbol, ts.Type> | undefined,
   checkTypeNodeSubstitutions: Map<ts.Symbol, ts.TypeNode> | undefined,
   extendsSubstitutions: Map<ts.Symbol, ts.Type> | undefined,
@@ -1416,7 +1440,7 @@ function isThisParameter(parameter: ts.ParameterDeclaration): boolean {
 function getConditionalElementAssignableDecision(
   checkType: ts.Type,
   extendsType: ts.Type,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
 ): boolean {
   if (
     checkType.flags & ts.TypeFlags.Object &&
@@ -1426,7 +1450,7 @@ function getConditionalElementAssignableDecision(
   ) {
     const checkReference = checkType as ts.TypeReference;
     const extendsReference = extendsType as ts.TypeReference;
-    if (checkReference.target === extendsReference.target) {
+    if (checkReference.getTarget() === extendsReference.getTarget()) {
       const checkArguments = checker.getTypeArguments(checkReference);
       const extendsArguments = checker.getTypeArguments(extendsReference);
       if (
@@ -1462,7 +1486,7 @@ function getConditionalElementAssignableDecision(
  */
 function getInstantiatedConditionalType(
   typeNode: ts.TypeNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   substitutions: Map<ts.Symbol, ts.Type> | undefined,
   typeNodeSubstitutions: Map<ts.Symbol, ts.TypeNode> | undefined,
 ): ts.Type | undefined {
@@ -1471,11 +1495,11 @@ function getInstantiatedConditionalType(
     checker,
     typeNodeSubstitutions,
   );
-  const authoredType = checker.getTypeFromTypeNode(substitutedTypeNode);
+  const authoredType = getTypeFromTypeNode(substitutedTypeNode, checker);
   const referencesSubstitution =
     substitutions?.size &&
     typeNodeReferencesSubstitutedParameter(substitutedTypeNode, checker, substitutions);
-  const instantiated = instantiateConditionalSemanticType(authoredType, checker, substitutions);
+  const instantiated = instantiateConditionalSemanticType(authoredType, substitutions);
   if (referencesSubstitution && !instantiated.changed) {
     return undefined;
   }
@@ -1491,77 +1515,17 @@ interface InstantiatedConditionalType {
 
 function instantiateConditionalSemanticType(
   type: ts.Type,
-  checker: ts.TypeChecker,
   substitutions: Map<ts.Symbol, ts.Type> | undefined,
-  seen: Set<ts.Type> = new Set(),
 ): InstantiatedConditionalType {
-  if (!substitutions?.size || seen.has(type)) {
-    return { type, changed: false };
-  }
-  const substituted = substituteTypeParameter(type, substitutions);
-  if (substituted !== type) {
-    const nested = instantiateConditionalSemanticType(substituted, checker, substitutions, seen);
-    return { type: nested.type, changed: true };
-  }
-
-  const nextSeen = new Set(seen);
-  nextSeen.add(type);
-  if (type.isUnionOrIntersection()) {
-    const members = type.types.map((member) =>
-      instantiateConditionalSemanticType(member, checker, substitutions, nextSeen),
-    );
-    if (members.some((member) => member.changed)) {
-      return {
-        type: cloneSemanticType(type, { types: members.map((member) => member.type) }),
-        changed: true,
-      };
-    }
-  }
-
-  if (type.flags & ts.TypeFlags.Object) {
-    const objectType = type as ts.ObjectType;
-    if (objectType.objectFlags & ts.ObjectFlags.Reference) {
-      const reference = objectType as ts.TypeReference;
-      const typeArguments = checker.getTypeArguments(reference);
-      const instantiatedArguments = typeArguments.map((argument) =>
-        instantiateConditionalSemanticType(argument, checker, substitutions, nextSeen),
-      );
-      if (instantiatedArguments.some((argument) => argument.changed)) {
-        return {
-          type: cloneSemanticType(reference, {
-            resolvedTypeArguments: instantiatedArguments.map((argument) => argument.type),
-            // These caches were resolved against the original type arguments.
-            // Clearing them makes the checker rebuild members from the cloned
-            // reference target and its instantiated arguments.
-            members: undefined,
-            properties: undefined,
-            callSignatures: undefined,
-            constructSignatures: undefined,
-            indexInfos: undefined,
-          }),
-          changed: true,
-        };
-      }
-    }
-  }
-
-  return { type, changed: false };
-}
-
-let nextConditionalSemanticTypeId = -1;
-
-function cloneSemanticType<T extends ts.Type>(type: T, overrides: object): T {
-  // Relation caches are keyed by TypeScript's internal type ID. A clone must
-  // not share the uninstantiated source's ID or an earlier generic comparison
-  // can be reused for different resolved type arguments.
-  const id = nextConditionalSemanticTypeId;
-  nextConditionalSemanticTypeId -= 1;
-  return Object.assign(Object.create(Object.getPrototypeOf(type)), type, { id }, overrides) as T;
+  // Only a type parameter itself can be substituted. A type that merely contains one, such
+  // as `T[]`, would need the compiler to instantiate it, which it offers no way to ask for.
+  const substituted = substitutions?.size ? substituteTypeParameter(type, substitutions) : type;
+  return { type: substituted, changed: substituted !== type };
 }
 
 function containsUnresolvedConditionalType(
   type: ts.Type,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   seen: Set<ts.Type> = new Set(),
 ): boolean {
   if (seen.has(type)) {
@@ -1574,10 +1538,10 @@ function containsUnresolvedConditionalType(
   }
   const nextSeen = new Set(seen);
   nextSeen.add(type);
-  if (type.isUnionOrIntersection()) {
-    return type.types.some((member) =>
-      containsUnresolvedConditionalType(member, checker, nextSeen),
-    );
+  if (type.isUnionType() || type.isIntersectionType()) {
+    return type
+      .getTypes()
+      .some((member) => containsUnresolvedConditionalType(member, checker, nextSeen));
   }
   if (type.flags & ts.TypeFlags.Object) {
     const objectType = type as ts.ObjectType;
@@ -1601,7 +1565,7 @@ function isNonFixedTupleElement(typeNode: ts.TypeNode): boolean {
 
 function typeNodeReferencesSubstitutedParameter(
   typeNode: ts.TypeNode,
-  checker: ts.TypeChecker,
+  checker: ts.Checker,
   substitutions: Map<ts.Symbol, ts.Type>,
 ): boolean {
   let found = false;
@@ -1616,7 +1580,7 @@ function typeNodeReferencesSubstitutedParameter(
         return;
       }
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(typeNode);
   return found;
@@ -1697,10 +1661,22 @@ function resolveTypeOperatorResult(
   session: TypeResolutionSession,
   options: { excludeUndefined?: boolean; typeName?: TypeResolutionRequest['typeName'] } = {},
 ): { type: AnyType; resolutionKind: TypeOperatorResolutionKind } {
-  if (type.isUnion()) {
+  return resolveTypeOperatorResultMembers([type], session, options);
+}
+
+function resolveTypeOperatorResultMembers(
+  types: readonly ts.Type[],
+  session: TypeResolutionSession,
+  options: { excludeUndefined?: boolean; typeName?: TypeResolutionRequest['typeName'] } = {},
+): { type: AnyType; resolutionKind: TypeOperatorResolutionKind } {
+  const [type] = types;
+  if (types.length > 1 || type!.isUnionType()) {
+    const allMemberTypes = types.flatMap((memberType) =>
+      memberType.isUnionType() ? memberType.getTypes() : [memberType],
+    );
     const memberTypes = options.excludeUndefined
-      ? type.types.filter((memberType) => !isUndefinedType(memberType))
-      : type.types;
+      ? allMemberTypes.filter((memberType) => !isUndefinedType(memberType))
+      : allMemberTypes;
 
     if (memberTypes.length === 1) {
       return resolveTypeOperatorResult(memberTypes[0], session, { typeName: options.typeName });
@@ -1778,8 +1754,8 @@ function resolveConcreteTypeOperatorResult(
     return new IntrinsicNode('symbol', typeName);
   }
 
-  if (type.isLiteral()) {
-    return new LiteralNode(type.isStringLiteral() ? `"${type.value}"` : type.value, typeName);
+  if (type.isLiteralType()) {
+    return new LiteralNode(type.isStringLiteralType() ? `"${type.value}"` : type.value, typeName);
   }
 
   // A pattern key such as `data-${string}` is its own base constraint. A template literal
@@ -1810,11 +1786,11 @@ function compactTypeOperatorOperand(type: AnyType): AnyType {
 }
 
 function getUndefinedUnionMember(type: ts.Type): ts.Type | undefined {
-  if (!type.isUnion()) {
+  if (!type.isUnionType()) {
     return undefined;
   }
 
-  return type.types.find(isUndefinedType);
+  return type.getTypes().find(isUndefinedType);
 }
 
 function isUndefinedType(type: ts.Type): boolean {
@@ -1826,10 +1802,10 @@ function isNeverType(type: ts.Type): boolean {
 }
 
 function isConcreteKeyofResultType(type: ts.Type): boolean {
-  if (type.isUnion()) {
-    return type.types.every(
-      (memberType) => isUndefinedType(memberType) || isConcreteKeyofResultType(memberType),
-    );
+  if (type.isUnionType()) {
+    return type
+      .getTypes()
+      .every((memberType) => isUndefinedType(memberType) || isConcreteKeyofResultType(memberType));
   }
 
   return (

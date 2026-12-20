@@ -1,5 +1,5 @@
 import path from 'node:path';
-import type ts from 'typescript';
+import type * as ts from '../../ts';
 import { expect, it } from 'vitest';
 import { parseFromProgram } from '../../index';
 import type { ParserWarning } from '../../index';

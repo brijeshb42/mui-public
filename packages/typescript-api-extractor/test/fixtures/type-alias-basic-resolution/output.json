@@ -2,6 +2,229 @@
 	"name": "test/fixtures/type-alias-basic-resolution/input",
 	"exports": [
 		{
+			"name": "AliasContainer",
+			"type": {
+				"kind": "object",
+				"typeName": {
+					"name": "AliasContainer"
+				},
+				"properties": [
+					{
+						"name": "a",
+						"type": {
+							"kind": "union",
+							"typeName": {
+								"name": "Alias"
+							},
+							"types": [
+								{
+									"kind": "literal",
+									"value": 1
+								},
+								{
+									"kind": "literal",
+									"value": 2
+								}
+							]
+						},
+						"optional": false
+					},
+					{
+						"name": "r",
+						"type": {
+							"kind": "object",
+							"typeName": {
+								"name": "MyRecord",
+								"typeArguments": [
+									{
+										"type": {
+											"kind": "intrinsic",
+											"intrinsic": "string"
+										},
+										"equalToDefault": false
+									},
+									{
+										"type": {
+											"kind": "intrinsic",
+											"intrinsic": "string"
+										},
+										"equalToDefault": false
+									}
+								]
+							},
+							"properties": [],
+							"indexSignature": {
+								"keyType": "string",
+								"valueType": {
+									"kind": "intrinsic",
+									"intrinsic": "string"
+								}
+							}
+						},
+						"optional": false
+					},
+					{
+						"name": "s",
+						"type": {
+							"kind": "object",
+							"typeName": {
+								"name": "AliasToGeneric"
+							},
+							"properties": [],
+							"propertiesOmitted": true
+						},
+						"optional": false
+					},
+					{
+						"name": "n",
+						"type": {
+							"kind": "intrinsic",
+							"typeName": {
+								"name": "AliasedAny"
+							},
+							"intrinsic": "any"
+						},
+						"optional": false
+					},
+					{
+						"name": "u",
+						"type": {
+							"kind": "intrinsic",
+							"typeName": {
+								"name": "AliasedUnknown"
+							},
+							"intrinsic": "unknown"
+						},
+						"optional": false
+					},
+					{
+						"name": "oa",
+						"type": {
+							"kind": "union",
+							"typeName": {
+								"name": "Alias"
+							},
+							"types": [
+								{
+									"kind": "union",
+									"typeName": {
+										"name": "Alias"
+									},
+									"types": [
+										{
+											"kind": "literal",
+											"value": 1
+										},
+										{
+											"kind": "literal",
+											"value": 2
+										}
+									]
+								},
+								{
+									"kind": "intrinsic",
+									"intrinsic": "undefined"
+								}
+							]
+						},
+						"optional": true
+					},
+					{
+						"name": "or",
+						"type": {
+							"kind": "union",
+							"types": [
+								{
+									"kind": "object",
+									"typeName": {
+										"name": "MyRecord",
+										"typeArguments": [
+											{
+												"type": {
+													"kind": "intrinsic",
+													"intrinsic": "string"
+												},
+												"equalToDefault": false
+											},
+											{
+												"type": {
+													"kind": "intrinsic",
+													"intrinsic": "string"
+												},
+												"equalToDefault": false
+											}
+										]
+									},
+									"properties": [],
+									"indexSignature": {
+										"keyType": "string",
+										"valueType": {
+											"kind": "intrinsic",
+											"intrinsic": "string"
+										}
+									}
+								},
+								{
+									"kind": "intrinsic",
+									"intrinsic": "undefined"
+								}
+							]
+						},
+						"optional": true
+					},
+					{
+						"name": "os",
+						"type": {
+							"kind": "union",
+							"typeName": {
+								"name": "AliasToGeneric"
+							},
+							"types": [
+								{
+									"kind": "object",
+									"typeName": {
+										"name": "AliasToGeneric"
+									},
+									"properties": [],
+									"propertiesOmitted": true
+								},
+								{
+									"kind": "intrinsic",
+									"intrinsic": "undefined"
+								}
+							]
+						},
+						"optional": true
+					},
+					{
+						"name": "on",
+						"type": {
+							"kind": "intrinsic",
+							"typeName": {
+								"name": "AliasedAny"
+							},
+							"intrinsic": "any"
+						},
+						"optional": true
+					},
+					{
+						"name": "ou",
+						"type": {
+							"kind": "intrinsic",
+							"typeName": {
+								"name": "AliasedUnknown"
+							},
+							"intrinsic": "unknown"
+						},
+						"optional": true
+					}
+				]
+			},
+			"isValue": false,
+			"isType": true,
+			"isNamespace": false
+		},
+		{
 			"name": "acceptsAliases",
 			"type": {
 				"kind": "function",
@@ -250,229 +473,6 @@
 			},
 			"isValue": true,
 			"isType": false,
-			"isNamespace": false
-		},
-		{
-			"name": "AliasContainer",
-			"type": {
-				"kind": "object",
-				"typeName": {
-					"name": "AliasContainer"
-				},
-				"properties": [
-					{
-						"name": "a",
-						"type": {
-							"kind": "union",
-							"typeName": {
-								"name": "Alias"
-							},
-							"types": [
-								{
-									"kind": "literal",
-									"value": 1
-								},
-								{
-									"kind": "literal",
-									"value": 2
-								}
-							]
-						},
-						"optional": false
-					},
-					{
-						"name": "r",
-						"type": {
-							"kind": "object",
-							"typeName": {
-								"name": "MyRecord",
-								"typeArguments": [
-									{
-										"type": {
-											"kind": "intrinsic",
-											"intrinsic": "string"
-										},
-										"equalToDefault": false
-									},
-									{
-										"type": {
-											"kind": "intrinsic",
-											"intrinsic": "string"
-										},
-										"equalToDefault": false
-									}
-								]
-							},
-							"properties": [],
-							"indexSignature": {
-								"keyType": "string",
-								"valueType": {
-									"kind": "intrinsic",
-									"intrinsic": "string"
-								}
-							}
-						},
-						"optional": false
-					},
-					{
-						"name": "s",
-						"type": {
-							"kind": "object",
-							"typeName": {
-								"name": "AliasToGeneric"
-							},
-							"properties": [],
-							"propertiesOmitted": true
-						},
-						"optional": false
-					},
-					{
-						"name": "n",
-						"type": {
-							"kind": "intrinsic",
-							"typeName": {
-								"name": "AliasedAny"
-							},
-							"intrinsic": "any"
-						},
-						"optional": false
-					},
-					{
-						"name": "u",
-						"type": {
-							"kind": "intrinsic",
-							"typeName": {
-								"name": "AliasedUnknown"
-							},
-							"intrinsic": "unknown"
-						},
-						"optional": false
-					},
-					{
-						"name": "oa",
-						"type": {
-							"kind": "union",
-							"typeName": {
-								"name": "Alias"
-							},
-							"types": [
-								{
-									"kind": "union",
-									"typeName": {
-										"name": "Alias"
-									},
-									"types": [
-										{
-											"kind": "literal",
-											"value": 1
-										},
-										{
-											"kind": "literal",
-											"value": 2
-										}
-									]
-								},
-								{
-									"kind": "intrinsic",
-									"intrinsic": "undefined"
-								}
-							]
-						},
-						"optional": true
-					},
-					{
-						"name": "or",
-						"type": {
-							"kind": "union",
-							"types": [
-								{
-									"kind": "object",
-									"typeName": {
-										"name": "MyRecord",
-										"typeArguments": [
-											{
-												"type": {
-													"kind": "intrinsic",
-													"intrinsic": "string"
-												},
-												"equalToDefault": false
-											},
-											{
-												"type": {
-													"kind": "intrinsic",
-													"intrinsic": "string"
-												},
-												"equalToDefault": false
-											}
-										]
-									},
-									"properties": [],
-									"indexSignature": {
-										"keyType": "string",
-										"valueType": {
-											"kind": "intrinsic",
-											"intrinsic": "string"
-										}
-									}
-								},
-								{
-									"kind": "intrinsic",
-									"intrinsic": "undefined"
-								}
-							]
-						},
-						"optional": true
-					},
-					{
-						"name": "os",
-						"type": {
-							"kind": "union",
-							"typeName": {
-								"name": "AliasToGeneric"
-							},
-							"types": [
-								{
-									"kind": "object",
-									"typeName": {
-										"name": "AliasToGeneric"
-									},
-									"properties": [],
-									"propertiesOmitted": true
-								},
-								{
-									"kind": "intrinsic",
-									"intrinsic": "undefined"
-								}
-							]
-						},
-						"optional": true
-					},
-					{
-						"name": "on",
-						"type": {
-							"kind": "intrinsic",
-							"typeName": {
-								"name": "AliasedAny"
-							},
-							"intrinsic": "any"
-						},
-						"optional": true
-					},
-					{
-						"name": "ou",
-						"type": {
-							"kind": "intrinsic",
-							"typeName": {
-								"name": "AliasedUnknown"
-							},
-							"intrinsic": "unknown"
-						},
-						"optional": true
-					}
-				]
-			},
-			"isValue": false,
-			"isType": true,
 			"isNamespace": false
 		}
 	]

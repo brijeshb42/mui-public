@@ -2,27 +2,6 @@
 	"name": "test/fixtures/export-declaration-spaces-type-only-retention/input",
 	"exports": [
 		{
-			"name": "directlyMergedFunction",
-			"type": {
-				"kind": "function",
-				"typeName": {
-					"name": "directlyMergedFunction"
-				},
-				"callSignatures": [
-					{
-						"parameters": [],
-						"returnValueType": {
-							"kind": "intrinsic",
-							"intrinsic": "string"
-						}
-					}
-				]
-			},
-			"isValue": true,
-			"isType": true,
-			"isNamespace": false
-		},
-		{
 			"name": "chainedFunction",
 			"type": {
 				"kind": "function",
@@ -77,6 +56,27 @@
 				]
 			},
 			"isValue": false,
+			"isType": true,
+			"isNamespace": false
+		},
+		{
+			"name": "directlyMergedFunction",
+			"type": {
+				"kind": "function",
+				"typeName": {
+					"name": "directlyMergedFunction"
+				},
+				"callSignatures": [
+					{
+						"parameters": [],
+						"returnValueType": {
+							"kind": "intrinsic",
+							"intrinsic": "string"
+						}
+					}
+				]
+			},
+			"isValue": true,
 			"isType": true,
 			"isNamespace": false
 		}

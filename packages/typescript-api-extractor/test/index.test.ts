@@ -1,9 +1,8 @@
 import path from 'node:path';
 import fs from 'node:fs';
-import ts from 'typescript';
 import { it, expect } from 'vitest';
 import prettier from 'prettier';
-import { loadConfig, parseFromProgram } from '../src';
+import { createProgram, loadConfig, parseFromProgram } from '../src';
 
 const regenerateOutput = process.env.UPDATE_OUTPUT === 'true';
 const fixturesDir = path.resolve(__dirname, 'fixtures');
@@ -21,7 +20,7 @@ if (testCases.some((t) => t.includes('.only'))) {
   testCases = testCases.filter((t) => t.includes('.only'));
 }
 
-const program = ts.createProgram(
+const program = createProgram(
   testCases,
   loadConfig(path.resolve(__dirname, 'tsconfig.json')).options,
 );

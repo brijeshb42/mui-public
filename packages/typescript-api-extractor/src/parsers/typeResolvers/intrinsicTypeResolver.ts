@@ -1,8 +1,9 @@
-import ts from 'typescript';
+import * as ts from '../../ts';
 import { IntrinsicNode, UnionNode } from '../../models';
 import type { AnyType } from '../../models';
 import type { TypeResolutionRequest, TypeResolutionSession } from '../typeResolutionTypes';
 import { hasExactFlag } from '../typeResolutionUtils';
+import { getTypeFromTypeNode } from '../syntaxUtils';
 
 // Intrinsic handling covers TypeScript flags that map directly to
 // IntrinsicNode values. Keeping them in one resolver avoids artificial splits
@@ -52,7 +53,7 @@ export function resolveIntrinsicType(
     // simplifies `any | T` to just `any` in the type system.
     if (typeNode && ts.isUnionTypeNode(typeNode)) {
       const unionTypes = typeNode.types.map((memberTypeNode) =>
-        session.resolve(checker.getTypeFromTypeNode(memberTypeNode), memberTypeNode),
+        session.resolve(getTypeFromTypeNode(memberTypeNode, checker), memberTypeNode),
       );
       return new UnionNode(typeName, unionTypes);
     }

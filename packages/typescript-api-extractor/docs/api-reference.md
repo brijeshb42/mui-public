@@ -5,11 +5,19 @@ See the [usage guide](./usage.md) for worked examples and the
 
 ## Functions
 
-### `createProgram`
+### `createProgram(rootNames: readonly string[], options: CompilerOptions, sourceTexts?: ReadonlyMap<string, string>)`
 
-Re-export of TypeScript's `createProgram` from the `typescript` peer dependency
-installed next to `@mui/internal-typescript-api-extractor`. It has the same overloads/signature as
-`typescript.createProgram` and returns a `Program`.
+Creates a TypeScript program with the `typescript` peer dependency (7.1 or later)
+installed next to `@mui/internal-typescript-api-extractor`. The compiler runs in a
+separate process that starts with the first program and ends with the Node.js process.
+
+- **Parameters:**
+  - `rootNames`: Absolute paths of the files the program starts from
+  - `options`: TypeScript compiler options, as returned by `loadConfig`. Enum options
+    such as `target` take the numeric values of TypeScript's enums, not their names
+  - `sourceTexts`: Optional file contents by absolute path that take the place of the
+    files on disk, for files that only exist in memory
+- **Returns:** `Program`, the program type of `typescript/sync`
 
 ### `loadConfig(tsConfigPath: string)`
 

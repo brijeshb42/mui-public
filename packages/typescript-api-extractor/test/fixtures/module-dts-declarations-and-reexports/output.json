@@ -2,198 +2,6 @@
 	"name": "test/fixtures/module-dts-declarations-and-reexports/input",
 	"exports": [
 		{
-			"name": "processType",
-			"type": {
-				"kind": "function",
-				"typeName": {
-					"name": "processType"
-				},
-				"callSignatures": [
-					{
-						"parameters": [
-							{
-								"type": {
-									"kind": "object",
-									"typeName": {
-										"name": "FormattedParameter"
-									},
-									"properties": [
-										{
-											"name": "name",
-											"type": {
-												"kind": "intrinsic",
-												"intrinsic": "string"
-											},
-											"optional": false
-										},
-										{
-											"name": "type",
-											"type": {
-												"kind": "intrinsic",
-												"intrinsic": "string"
-											},
-											"optional": false
-										},
-										{
-											"name": "optional",
-											"type": {
-												"kind": "union",
-												"types": [
-													{
-														"kind": "intrinsic",
-														"intrinsic": "boolean"
-													},
-													{
-														"kind": "intrinsic",
-														"intrinsic": "undefined"
-													}
-												]
-											},
-											"optional": true
-										}
-									]
-								},
-								"name": "input",
-								"optional": false
-							}
-						],
-						"returnValueType": {
-							"kind": "object",
-							"typeName": {
-								"name": "FormattedProperty"
-							},
-							"properties": [
-								{
-									"name": "type",
-									"type": {
-										"kind": "intrinsic",
-										"intrinsic": "string"
-									},
-									"optional": false
-								},
-								{
-									"name": "description",
-									"type": {
-										"kind": "union",
-										"types": [
-											{
-												"kind": "intrinsic",
-												"intrinsic": "string"
-											},
-											{
-												"kind": "intrinsic",
-												"intrinsic": "undefined"
-											}
-										]
-									},
-									"optional": true
-								}
-							]
-						}
-					}
-				]
-			},
-			"isValue": true,
-			"isType": false,
-			"isNamespace": false
-		},
-		{
-			"name": "wrapValue",
-			"type": {
-				"kind": "function",
-				"typeName": {
-					"name": "wrapValue"
-				},
-				"callSignatures": [
-					{
-						"parameters": [
-							{
-								"type": {
-									"name": "T",
-									"kind": "typeParameter"
-								},
-								"name": "value",
-								"optional": false
-							}
-						],
-						"returnValueType": {
-							"kind": "object",
-							"typeName": {
-								"name": "Container",
-								"typeArguments": [
-									{
-										"type": {
-											"name": "T",
-											"kind": "typeParameter"
-										},
-										"equalToDefault": false
-									}
-								]
-							},
-							"properties": [
-								{
-									"name": "value",
-									"type": {
-										"name": "T",
-										"kind": "typeParameter"
-									},
-									"optional": false
-								},
-								{
-									"name": "metadata",
-									"type": {
-										"kind": "union",
-										"types": [
-											{
-												"kind": "external",
-												"typeName": {
-													"name": "Record",
-													"typeArguments": [
-														{
-															"type": {
-																"kind": "intrinsic",
-																"intrinsic": "string"
-															},
-															"equalToDefault": false
-														},
-														{
-															"type": {
-																"kind": "intrinsic",
-																"intrinsic": "unknown"
-															},
-															"equalToDefault": false
-														}
-													]
-												},
-												"source": {
-													"kind": "lib",
-													"files": ["lib.es5.d.ts"]
-												}
-											},
-											{
-												"kind": "intrinsic",
-												"intrinsic": "undefined"
-											}
-										]
-									},
-									"optional": true
-								}
-							]
-						},
-						"typeParameters": [
-							{
-								"name": "T",
-								"kind": "typeParameter"
-							}
-						]
-					}
-				]
-			},
-			"isValue": true,
-			"isType": false,
-			"isNamespace": false
-		},
-		{
 			"name": "FormattedProperty",
 			"type": {
 				"kind": "object",
@@ -506,6 +314,198 @@
 								]
 							}
 						}
+					}
+				]
+			},
+			"isValue": true,
+			"isType": false,
+			"isNamespace": false
+		},
+		{
+			"name": "processType",
+			"type": {
+				"kind": "function",
+				"typeName": {
+					"name": "processType"
+				},
+				"callSignatures": [
+					{
+						"parameters": [
+							{
+								"type": {
+									"kind": "object",
+									"typeName": {
+										"name": "FormattedParameter"
+									},
+									"properties": [
+										{
+											"name": "name",
+											"type": {
+												"kind": "intrinsic",
+												"intrinsic": "string"
+											},
+											"optional": false
+										},
+										{
+											"name": "type",
+											"type": {
+												"kind": "intrinsic",
+												"intrinsic": "string"
+											},
+											"optional": false
+										},
+										{
+											"name": "optional",
+											"type": {
+												"kind": "union",
+												"types": [
+													{
+														"kind": "intrinsic",
+														"intrinsic": "boolean"
+													},
+													{
+														"kind": "intrinsic",
+														"intrinsic": "undefined"
+													}
+												]
+											},
+											"optional": true
+										}
+									]
+								},
+								"name": "input",
+								"optional": false
+							}
+						],
+						"returnValueType": {
+							"kind": "object",
+							"typeName": {
+								"name": "FormattedProperty"
+							},
+							"properties": [
+								{
+									"name": "type",
+									"type": {
+										"kind": "intrinsic",
+										"intrinsic": "string"
+									},
+									"optional": false
+								},
+								{
+									"name": "description",
+									"type": {
+										"kind": "union",
+										"types": [
+											{
+												"kind": "intrinsic",
+												"intrinsic": "string"
+											},
+											{
+												"kind": "intrinsic",
+												"intrinsic": "undefined"
+											}
+										]
+									},
+									"optional": true
+								}
+							]
+						}
+					}
+				]
+			},
+			"isValue": true,
+			"isType": false,
+			"isNamespace": false
+		},
+		{
+			"name": "wrapValue",
+			"type": {
+				"kind": "function",
+				"typeName": {
+					"name": "wrapValue"
+				},
+				"callSignatures": [
+					{
+						"parameters": [
+							{
+								"type": {
+									"name": "T",
+									"kind": "typeParameter"
+								},
+								"name": "value",
+								"optional": false
+							}
+						],
+						"returnValueType": {
+							"kind": "object",
+							"typeName": {
+								"name": "Container",
+								"typeArguments": [
+									{
+										"type": {
+											"name": "T",
+											"kind": "typeParameter"
+										},
+										"equalToDefault": false
+									}
+								]
+							},
+							"properties": [
+								{
+									"name": "value",
+									"type": {
+										"name": "T",
+										"kind": "typeParameter"
+									},
+									"optional": false
+								},
+								{
+									"name": "metadata",
+									"type": {
+										"kind": "union",
+										"types": [
+											{
+												"kind": "external",
+												"typeName": {
+													"name": "Record",
+													"typeArguments": [
+														{
+															"type": {
+																"kind": "intrinsic",
+																"intrinsic": "string"
+															},
+															"equalToDefault": false
+														},
+														{
+															"type": {
+																"kind": "intrinsic",
+																"intrinsic": "unknown"
+															},
+															"equalToDefault": false
+														}
+													]
+												},
+												"source": {
+													"kind": "lib",
+													"files": ["lib.es5.d.ts"]
+												}
+											},
+											{
+												"kind": "intrinsic",
+												"intrinsic": "undefined"
+											}
+										]
+									},
+									"optional": true
+								}
+							]
+						},
+						"typeParameters": [
+							{
+								"name": "T",
+								"kind": "typeParameter"
+							}
+						]
 					}
 				]
 			},

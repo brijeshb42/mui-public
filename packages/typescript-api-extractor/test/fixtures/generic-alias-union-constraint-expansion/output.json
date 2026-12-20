@@ -925,34 +925,12 @@
 																"name": "scaleType",
 																"type": {
 																	"kind": "literal",
-																	"value": "\"band\""
+																	"value": "\"linear\""
 																},
 																"optional": false
 															},
 															{
-																"name": "categoryGapRatio",
-																"type": {
-																	"kind": "union",
-																	"types": [
-																		{
-																			"kind": "intrinsic",
-																			"intrinsic": "number"
-																		},
-																		{
-																			"kind": "intrinsic",
-																			"intrinsic": "undefined"
-																		}
-																	]
-																},
-																"optional": true
-															}
-														]
-													},
-													{
-														"kind": "object",
-														"properties": [
-															{
-																"name": "tickLabelMinGap",
+																"name": "min",
 																"type": {
 																	"kind": "union",
 																	"types": [
@@ -1017,29 +995,12 @@
 														"name": "scaleType",
 														"type": {
 															"kind": "literal",
-															"value": "\"band\""
+															"value": "\"linear\""
 														},
 														"optional": false
 													},
 													{
-														"name": "categoryGapRatio",
-														"type": {
-															"kind": "union",
-															"types": [
-																{
-																	"kind": "intrinsic",
-																	"intrinsic": "number"
-																},
-																{
-																	"kind": "intrinsic",
-																	"intrinsic": "undefined"
-																}
-															]
-														},
-														"optional": true
-													},
-													{
-														"name": "tickLabelMinGap",
+														"name": "min",
 														"type": {
 															"kind": "union",
 															"types": [
@@ -1105,34 +1066,12 @@
 																"name": "scaleType",
 																"type": {
 																	"kind": "literal",
-																	"value": "\"band\""
+																	"value": "\"linear\""
 																},
 																"optional": false
 															},
 															{
-																"name": "categoryGapRatio",
-																"type": {
-																	"kind": "union",
-																	"types": [
-																		{
-																			"kind": "intrinsic",
-																			"intrinsic": "number"
-																		},
-																		{
-																			"kind": "intrinsic",
-																			"intrinsic": "undefined"
-																		}
-																	]
-																},
-																"optional": true
-															}
-														]
-													},
-													{
-														"kind": "object",
-														"properties": [
-															{
-																"name": "tickLabelMinGap",
+																"name": "min",
 																"type": {
 																	"kind": "union",
 																	"types": [
@@ -1197,29 +1136,12 @@
 														"name": "scaleType",
 														"type": {
 															"kind": "literal",
-															"value": "\"band\""
+															"value": "\"linear\""
 														},
 														"optional": false
 													},
 													{
-														"name": "categoryGapRatio",
-														"type": {
-															"kind": "union",
-															"types": [
-																{
-																	"kind": "intrinsic",
-																	"intrinsic": "number"
-																},
-																{
-																	"kind": "intrinsic",
-																	"intrinsic": "undefined"
-																}
-															]
-														},
-														"optional": true
-													},
-													{
-														"name": "tickLabelMinGap",
+														"name": "min",
 														"type": {
 															"kind": "union",
 															"types": [
@@ -1285,12 +1207,34 @@
 																"name": "scaleType",
 																"type": {
 																	"kind": "literal",
-																	"value": "\"linear\""
+																	"value": "\"band\""
 																},
 																"optional": false
 															},
 															{
-																"name": "min",
+																"name": "categoryGapRatio",
+																"type": {
+																	"kind": "union",
+																	"types": [
+																		{
+																			"kind": "intrinsic",
+																			"intrinsic": "number"
+																		},
+																		{
+																			"kind": "intrinsic",
+																			"intrinsic": "undefined"
+																		}
+																	]
+																},
+																"optional": true
+															}
+														]
+													},
+													{
+														"kind": "object",
+														"properties": [
+															{
+																"name": "tickLabelMinGap",
 																"type": {
 																	"kind": "union",
 																	"types": [
@@ -1355,12 +1299,29 @@
 														"name": "scaleType",
 														"type": {
 															"kind": "literal",
-															"value": "\"linear\""
+															"value": "\"band\""
 														},
 														"optional": false
 													},
 													{
-														"name": "min",
+														"name": "categoryGapRatio",
+														"type": {
+															"kind": "union",
+															"types": [
+																{
+																	"kind": "intrinsic",
+																	"intrinsic": "number"
+																},
+																{
+																	"kind": "intrinsic",
+																	"intrinsic": "undefined"
+																}
+															]
+														},
+														"optional": true
+													},
+													{
+														"name": "tickLabelMinGap",
 														"type": {
 															"kind": "union",
 															"types": [
@@ -1426,12 +1387,34 @@
 																"name": "scaleType",
 																"type": {
 																	"kind": "literal",
-																	"value": "\"linear\""
+																	"value": "\"band\""
 																},
 																"optional": false
 															},
 															{
-																"name": "min",
+																"name": "categoryGapRatio",
+																"type": {
+																	"kind": "union",
+																	"types": [
+																		{
+																			"kind": "intrinsic",
+																			"intrinsic": "number"
+																		},
+																		{
+																			"kind": "intrinsic",
+																			"intrinsic": "undefined"
+																		}
+																	]
+																},
+																"optional": true
+															}
+														]
+													},
+													{
+														"kind": "object",
+														"properties": [
+															{
+																"name": "tickLabelMinGap",
 																"type": {
 																	"kind": "union",
 																	"types": [
@@ -1496,12 +1479,29 @@
 														"name": "scaleType",
 														"type": {
 															"kind": "literal",
-															"value": "\"linear\""
+															"value": "\"band\""
 														},
 														"optional": false
 													},
 													{
-														"name": "min",
+														"name": "categoryGapRatio",
+														"type": {
+															"kind": "union",
+															"types": [
+																{
+																	"kind": "intrinsic",
+																	"intrinsic": "number"
+																},
+																{
+																	"kind": "intrinsic",
+																	"intrinsic": "undefined"
+																}
+															]
+														},
+														"optional": true
+													},
+													{
+														"name": "tickLabelMinGap",
 														"type": {
 															"kind": "union",
 															"types": [

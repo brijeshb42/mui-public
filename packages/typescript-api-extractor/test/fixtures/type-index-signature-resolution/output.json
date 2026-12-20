@@ -2,170 +2,6 @@
 	"name": "test/fixtures/type-index-signature-resolution/input",
 	"exports": [
 		{
-			"name": "acceptsIndexSignatures",
-			"type": {
-				"kind": "function",
-				"typeName": {
-					"name": "acceptsIndexSignatures"
-				},
-				"callSignatures": [
-					{
-						"parameters": [
-							{
-								"type": {
-									"kind": "object",
-									"properties": [],
-									"indexSignature": {
-										"keyName": "key",
-										"keyType": "string",
-										"valueType": {
-											"kind": "intrinsic",
-											"intrinsic": "number"
-										}
-									}
-								},
-								"name": "stringIndex",
-								"optional": false
-							},
-							{
-								"type": {
-									"kind": "object",
-									"properties": [],
-									"indexSignature": {
-										"keyName": "key",
-										"keyType": "number",
-										"valueType": {
-											"kind": "intrinsic",
-											"intrinsic": "string"
-										}
-									}
-								},
-								"name": "numberIndex",
-								"optional": false
-							},
-							{
-								"type": {
-									"kind": "object",
-									"properties": [],
-									"indexSignature": {
-										"keyName": "key",
-										"keyType": "string",
-										"valueType": {
-											"kind": "union",
-											"types": [
-												{
-													"kind": "intrinsic",
-													"intrinsic": "string"
-												},
-												{
-													"kind": "intrinsic",
-													"intrinsic": "boolean"
-												}
-											]
-										}
-									}
-								},
-								"name": "mixedIndex",
-								"optional": false
-							}
-						],
-						"returnValueType": {
-							"kind": "intrinsic",
-							"intrinsic": "void"
-						}
-					}
-				]
-			},
-			"isValue": true,
-			"isType": false,
-			"isNamespace": false
-		},
-		{
-			"name": "returnsIndexSignature",
-			"type": {
-				"kind": "function",
-				"typeName": {
-					"name": "returnsIndexSignature"
-				},
-				"callSignatures": [
-					{
-						"parameters": [],
-						"returnValueType": {
-							"kind": "object",
-							"properties": [],
-							"indexSignature": {
-								"keyName": "key",
-								"keyType": "string",
-								"valueType": {
-									"kind": "intrinsic",
-									"intrinsic": "number"
-								}
-							}
-						}
-					}
-				]
-			},
-			"isValue": true,
-			"isType": false,
-			"isNamespace": false
-		},
-		{
-			"name": "MyComponent",
-			"type": {
-				"kind": "function",
-				"typeName": {
-					"name": "MyComponent"
-				},
-				"callSignatures": [
-					{
-						"parameters": [
-							{
-								"type": {
-									"kind": "object",
-									"properties": [
-										{
-											"name": "className",
-											"type": {
-												"kind": "union",
-												"types": [
-													{
-														"kind": "intrinsic",
-														"intrinsic": "string"
-													},
-													{
-														"kind": "intrinsic",
-														"intrinsic": "undefined"
-													}
-												]
-											},
-											"optional": true
-										}
-									],
-									"indexSignature": {
-										"keyName": "key",
-										"keyType": "string",
-										"valueType": {
-											"kind": "intrinsic",
-											"intrinsic": "unknown"
-										}
-									}
-								},
-								"name": "props",
-								"optional": false
-							}
-						],
-						"returnValueType": {
-							"kind": "intrinsic",
-							"intrinsic": "null"
-						}
-					}
-				]
-			},
-			"isValue": true,
-			"isType": false,
-			"isNamespace": false
-		},
-		{
 			"name": "StringIndexType",
 			"type": {
 				"kind": "object",
@@ -406,6 +242,170 @@
 			},
 			"isValue": false,
 			"isType": true,
+			"isNamespace": false
+		},
+		{
+			"name": "acceptsIndexSignatures",
+			"type": {
+				"kind": "function",
+				"typeName": {
+					"name": "acceptsIndexSignatures"
+				},
+				"callSignatures": [
+					{
+						"parameters": [
+							{
+								"type": {
+									"kind": "object",
+									"properties": [],
+									"indexSignature": {
+										"keyName": "key",
+										"keyType": "string",
+										"valueType": {
+											"kind": "intrinsic",
+											"intrinsic": "number"
+										}
+									}
+								},
+								"name": "stringIndex",
+								"optional": false
+							},
+							{
+								"type": {
+									"kind": "object",
+									"properties": [],
+									"indexSignature": {
+										"keyName": "key",
+										"keyType": "number",
+										"valueType": {
+											"kind": "intrinsic",
+											"intrinsic": "string"
+										}
+									}
+								},
+								"name": "numberIndex",
+								"optional": false
+							},
+							{
+								"type": {
+									"kind": "object",
+									"properties": [],
+									"indexSignature": {
+										"keyName": "key",
+										"keyType": "string",
+										"valueType": {
+											"kind": "union",
+											"types": [
+												{
+													"kind": "intrinsic",
+													"intrinsic": "string"
+												},
+												{
+													"kind": "intrinsic",
+													"intrinsic": "boolean"
+												}
+											]
+										}
+									}
+								},
+								"name": "mixedIndex",
+								"optional": false
+							}
+						],
+						"returnValueType": {
+							"kind": "intrinsic",
+							"intrinsic": "void"
+						}
+					}
+				]
+			},
+			"isValue": true,
+			"isType": false,
+			"isNamespace": false
+		},
+		{
+			"name": "returnsIndexSignature",
+			"type": {
+				"kind": "function",
+				"typeName": {
+					"name": "returnsIndexSignature"
+				},
+				"callSignatures": [
+					{
+						"parameters": [],
+						"returnValueType": {
+							"kind": "object",
+							"properties": [],
+							"indexSignature": {
+								"keyName": "key",
+								"keyType": "string",
+								"valueType": {
+									"kind": "intrinsic",
+									"intrinsic": "number"
+								}
+							}
+						}
+					}
+				]
+			},
+			"isValue": true,
+			"isType": false,
+			"isNamespace": false
+		},
+		{
+			"name": "MyComponent",
+			"type": {
+				"kind": "function",
+				"typeName": {
+					"name": "MyComponent"
+				},
+				"callSignatures": [
+					{
+						"parameters": [
+							{
+								"type": {
+									"kind": "object",
+									"properties": [
+										{
+											"name": "className",
+											"type": {
+												"kind": "union",
+												"types": [
+													{
+														"kind": "intrinsic",
+														"intrinsic": "string"
+													},
+													{
+														"kind": "intrinsic",
+														"intrinsic": "undefined"
+													}
+												]
+											},
+											"optional": true
+										}
+									],
+									"indexSignature": {
+										"keyName": "key",
+										"keyType": "string",
+										"valueType": {
+											"kind": "intrinsic",
+											"intrinsic": "unknown"
+										}
+									}
+								},
+								"name": "props",
+								"optional": false
+							}
+						],
+						"returnValueType": {
+							"kind": "intrinsic",
+							"intrinsic": "null"
+						}
+					}
+				]
+			},
+			"isValue": true,
+			"isType": false,
 			"isNamespace": false
 		},
 		{

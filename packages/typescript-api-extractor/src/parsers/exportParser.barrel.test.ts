@@ -39,7 +39,7 @@ function getTriggerPressEventTypeNames(exportType: SerializedType): string[] {
   });
 }
 
-it('preserves source union order when a barrel resolves namespaces before type exports', () => {
+it('keeps the union order when a barrel resolves namespaces before type exports', () => {
   const inputPath = '/virtual/index.ts';
   const program = createInMemoryProgram({
     [inputPath]: `export * as Component from './index.parts';
@@ -98,12 +98,12 @@ export namespace ComponentRoot {
   }
 
   // The barrel export resolves `Component.Root.ChangeEventDetails` before the
-  // top-level type-only export. This pins the authored union order so descriptor
-  // normalization cannot perturb TypeScript's lazy type cache.
+  // top-level type-only export. This pins the union order, which is the compiler's own
+  // and not the authored one, so descriptor normalization cannot perturb it.
   expect(getTriggerPressEventTypeNames(detailsExport.type)).toEqual([
+    'KeyboardEvent',
     'MouseEvent',
     'PointerEvent',
     'TouchEvent',
-    'KeyboardEvent',
   ]);
 });

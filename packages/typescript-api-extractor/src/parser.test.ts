@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import * as ts from './ts';
 import { afterEach, expect, expectTypeOf, it, vi } from 'vitest';
 import { parseFile, parseFromProgram, TypeOperatorNode } from './index';
 import type {
@@ -486,15 +486,18 @@ it('reports missing enum declarations through onWarning', () => {
   const filePath = '/virtual/missing-enum-declaration.ts';
   const program = createInMemoryProgram(filePath, 'export enum Missing {}');
   const sourceFile = program.getSourceFile(filePath)!;
-  const realChecker = program.getTypeChecker();
+  const realChecker = program.getProject().checker;
   // TypeScript can hand back an enum symbol without declarations; hide them to reproduce that.
-  const checker: ts.TypeChecker = Object.create(realChecker);
-  checker.getSymbolAtLocation = (node) => {
-    const symbol = realChecker.getSymbolAtLocation(node);
-    return symbol && ts.isEnumDeclaration(node.parent)
-      ? Object.create(symbol, { declarations: { value: undefined } })
-      : symbol;
-  };
+  const checker: ts.Checker = Object.create(realChecker, {
+    getSymbolAtLocation: {
+      value: (node: ts.Node) => {
+        const symbol = realChecker.getSymbolAtLocation(node);
+        return symbol && ts.isEnumDeclaration(node.parent)
+          ? Object.create(symbol, { declarations: { value: [] } })
+          : symbol;
+      },
+    },
+  });
   const warnings: ParserWarning[] = [];
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   const context = createParserContext(checker, sourceFile, program, {

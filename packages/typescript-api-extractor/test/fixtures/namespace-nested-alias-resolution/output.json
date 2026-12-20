@@ -2,62 +2,6 @@
 	"name": "test/fixtures/namespace-nested-alias-resolution/input",
 	"exports": [
 		{
-			"name": "NamespacedAliasComponent",
-			"type": {
-				"kind": "component",
-				"typeName": {
-					"name": "NamespacedAliasComponent"
-				},
-				"props": [
-					{
-						"name": "foo",
-						"type": {
-							"kind": "union",
-							"typeName": {
-								"name": "Foo",
-								"namespaces": ["Root"]
-							},
-							"types": [
-								{
-									"kind": "literal",
-									"value": "\"a\""
-								},
-								{
-									"kind": "literal",
-									"value": "\"b\""
-								}
-							]
-						},
-						"optional": false
-					},
-					{
-						"name": "nestedFoo",
-						"type": {
-							"kind": "union",
-							"typeName": {
-								"name": "Foo",
-								"namespaces": ["Root", "Nested"]
-							},
-							"types": [
-								{
-									"kind": "literal",
-									"value": "\"a\""
-								},
-								{
-									"kind": "literal",
-									"value": "\"b\""
-								}
-							]
-						},
-						"optional": false
-					}
-				]
-			},
-			"isValue": true,
-			"isType": false,
-			"isNamespace": false
-		},
-		{
 			"name": "Root.Foo",
 			"type": {
 				"kind": "union",
@@ -158,6 +102,62 @@
 			},
 			"isValue": false,
 			"isType": true,
+			"isNamespace": false
+		},
+		{
+			"name": "NamespacedAliasComponent",
+			"type": {
+				"kind": "component",
+				"typeName": {
+					"name": "NamespacedAliasComponent"
+				},
+				"props": [
+					{
+						"name": "foo",
+						"type": {
+							"kind": "union",
+							"typeName": {
+								"name": "Foo",
+								"namespaces": ["Root"]
+							},
+							"types": [
+								{
+									"kind": "literal",
+									"value": "\"a\""
+								},
+								{
+									"kind": "literal",
+									"value": "\"b\""
+								}
+							]
+						},
+						"optional": false
+					},
+					{
+						"name": "nestedFoo",
+						"type": {
+							"kind": "union",
+							"typeName": {
+								"name": "Foo",
+								"namespaces": ["Root", "Nested"]
+							},
+							"types": [
+								{
+									"kind": "literal",
+									"value": "\"a\""
+								},
+								{
+									"kind": "literal",
+									"value": "\"b\""
+								}
+							]
+						},
+						"optional": false
+					}
+				]
+			},
+			"isValue": true,
+			"isType": false,
 			"isNamespace": false
 		}
 	],
